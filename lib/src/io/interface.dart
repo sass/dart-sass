@@ -3,6 +3,10 @@
 // https://opensource.org/licenses/MIT.
 
 import 'package:meta/meta.dart';
+
+import 'dart:isolate' show SendPort;
+export 'dart:isolate' show SendPort;
+
 import 'package:watcher/watcher.dart';
 
 /// An error thrown by [readFile].
@@ -113,6 +117,9 @@ String? getEnvironmentVariable(String name) => throw '';
 int get exitCode => throw '';
 @internal
 set exitCode(int value) => throw '';
+
+/// Exit the current dart isolate or nodejs thread
+Never exitWorker([SendPort? finalMessagePort, Object? message]) => throw '';
 
 /// Recursively watches the directory at [path] for modifications.
 ///
