@@ -4,7 +4,8 @@
 
 ## 0.5.7
 
-* Compute raws for parsed `Root` nodes, binary operations, and color literals.
+* Compute raws for parsed `Root` nodes, binary operations, color literals, and
+  function expressions.
 
 ## 0.5.6
 

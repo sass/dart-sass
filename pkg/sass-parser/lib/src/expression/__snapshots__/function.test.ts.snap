@@ -1,5 +1,28 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`a function expression raws with an escaped name: <f\\6fo()> 1`] = `
+LazyFunctionExpressionRaws {
+  "name": {
+    "raw": "f\\6fo",
+    "value": "foo",
+  },
+  "namespace": undefined,
+}
+`;
+
+exports[`a function expression raws with an escaped namespace: <f\\6fo.bar()> 1`] = `
+LazyFunctionExpressionRaws {
+  "name": {
+    "raw": "bar",
+    "value": "bar",
+  },
+  "namespace": {
+    "raw": "f\\6fo",
+    "value": "foo",
+  },
+}
+`;
+
 exports[`a function expression toJSON if() 1`] = `
 {
   "arguments": <(cond, true, false)>,
@@ -28,7 +51,16 @@ exports[`a function expression toJSON with a namespace 1`] = `
   ],
   "name": "foo",
   "namespace": "baz",
-  "raws": {},
+  "raws": LazyFunctionExpressionRaws {
+    "name": {
+      "raw": "foo",
+      "value": "foo",
+    },
+    "namespace": {
+      "raw": "baz",
+      "value": "baz",
+    },
+  },
   "sassType": "function-call",
   "source": <1:4-1:16 in 0>,
 }
@@ -45,7 +77,13 @@ exports[`a function expression toJSON without a namespace 1`] = `
     },
   ],
   "name": "foo",
-  "raws": {},
+  "raws": LazyFunctionExpressionRaws {
+    "name": {
+      "raw": "foo",
+      "value": "foo",
+    },
+    "namespace": undefined,
+  },
   "sassType": "function-call",
   "source": <1:4-1:12 in 0>,
 }
