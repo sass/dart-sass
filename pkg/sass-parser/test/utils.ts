@@ -2,6 +2,8 @@
 // MIT-style license that can be found in the LICENSE file or at
 // https://opensource.org/licenses/MIT.
 
+import 'jest-extended';
+
 import {
   AnyExpression,
   AnyIfConditionExpression,
@@ -87,4 +89,14 @@ export function fromSimpleSelectorProps<T extends AnySimpleSelector>(
   props: SimpleSelectorProps,
 ): T {
   return new CompoundSelector({nodes: [props]}).nodes[0] as T;
+}
+
+/**
+ * Declares a snapshot test named {@link title} for {@link source}'s raws.
+ *
+ * {@link source} must be a Sass expression.
+ */
+export function testExpressionRaws(title: string, source: string): void {
+  it(`${title}: <${source}>`, () =>
+    expect(parseExpression(source).raws).toMatchSnapshot());
 }
