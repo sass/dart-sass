@@ -1,5 +1,19 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`a binary operation raws with whitespace: <a  +/**/b> 1`] = `
+LazyBinaryOperationExpressionRaws {
+  "afterOperator": "/**/",
+  "beforeOperator": "  ",
+}
+`;
+
+exports[`a binary operation raws without whitespace: <a+b> 1`] = `
+LazyBinaryOperationExpressionRaws {
+  "afterOperator": "",
+  "beforeOperator": "",
+}
+`;
+
 exports[`a binary operation toJSON 1`] = `
 {
   "inputs": [
@@ -11,7 +25,10 @@ exports[`a binary operation toJSON 1`] = `
   ],
   "left": <foo>,
   "operator": "+",
-  "raws": {},
+  "raws": LazyBinaryOperationExpressionRaws {
+    "afterOperator": " ",
+    "beforeOperator": " ",
+  },
   "right": <bar>,
   "sassType": "binary-operation",
   "source": <1:4-1:13 in 0>,
