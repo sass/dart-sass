@@ -1,5 +1,26 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`an if() condition negatoin raws whitespace between: <not  sass(true)> 1`] = `
+LazyIfConditionNegationRaws {
+  "between": "  ",
+  "not": "not",
+}
+`;
+
+exports[`an if() condition negatoin raws with an escape: <\\4Eot sass(true)> 1`] = `
+LazyIfConditionNegationRaws {
+  "between": " ",
+  "not": "\\4Eot",
+}
+`;
+
+exports[`an if() condition negatoin raws with unusual casing: <NoT sass(true)> 1`] = `
+LazyIfConditionNegationRaws {
+  "between": " ",
+  "not": "NoT",
+}
+`;
+
 exports[`an if() condition negatoin toJSON 1`] = `
 {
   "inputs": [
@@ -10,7 +31,10 @@ exports[`an if() condition negatoin toJSON 1`] = `
     },
   ],
   "negated": <sass(true)>,
-  "raws": {},
+  "raws": LazyIfConditionNegationRaws {
+    "between": " ",
+    "not": "not",
+  },
   "sassType": "if-condition-negation",
   "source": <1:7-1:21 in 0>,
 }
