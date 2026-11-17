@@ -1,5 +1,26 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`an if() condition function raws no whitespace: <media(screen)> 1`] = `
+LazyIfConditionFunctionRaws {
+  "afterOpen": "",
+  "beforeClose": "",
+}
+`;
+
+exports[`an if() condition function raws whitespace after argument: <media(screen  )> 1`] = `
+LazyIfConditionFunctionRaws {
+  "afterOpen": "",
+  "beforeClose": "  ",
+}
+`;
+
+exports[`an if() condition function raws whitespace before argument: <media(  screen)> 1`] = `
+LazyIfConditionFunctionRaws {
+  "afterOpen": "  ",
+  "beforeClose": "",
+}
+`;
+
 exports[`an if() condition function toJSON 1`] = `
 {
   "argument": <screen>,
@@ -11,7 +32,10 @@ exports[`an if() condition function toJSON 1`] = `
     },
   ],
   "name": <media>,
-  "raws": {},
+  "raws": LazyIfConditionFunctionRaws {
+    "afterOpen": "",
+    "beforeClose": "",
+  },
   "sassType": "if-condition-function",
   "source": <1:7-1:20 in 0>,
 }

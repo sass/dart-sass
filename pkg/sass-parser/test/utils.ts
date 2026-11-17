@@ -104,3 +104,16 @@ export function testExpressionRaws(title: string, source: string): void {
   it(`${title}: <${source}>`, () =>
     expect(parseExpression(source).raws).toMatchSnapshot());
 }
+
+/**
+ * Declares a snapshot test named {@link title} for {@link source}'s raws.
+ *
+ * {@link source} must be a Sass `if()` condition expression.
+ */
+export function testIfConditionExpressionRaws(
+  title: string,
+  source: string,
+): void {
+  it(`${title}: <${source}>`, () =>
+    expect(parseIfConditionExpression(source).raws).toMatchSnapshot());
+}
