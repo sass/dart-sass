@@ -469,6 +469,7 @@ abstract base class StylesheetParser extends Parser {
             : _interpolatedDeclarationValue(
                 expression: false,
                 silentComments: false,
+                trailingWhitespace: true,
               ),
       );
       expectStatementSeparator(
@@ -3545,6 +3546,10 @@ abstract base class StylesheetParser extends Parser {
   /// as whitespace. It should only be set to `true` in positions when a
   /// statement can't end.
   ///
+  /// If [trailingWhitespace] is `true`, the returned interpolation will include
+  /// whitespace at the end of the value. Otherwise, it will end before the
+  /// first character in a trailing sequence of whitespace and comments.
+  ///
   /// Unlike [declarationValue], this allows interpolation.
   Interpolation _interpolatedDeclarationValue({
     required bool expression,
@@ -3555,11 +3560,13 @@ abstract base class StylesheetParser extends Parser {
     bool endAfterOf = false,
     bool silentComments = true,
     bool consumeNewlines = false,
+    bool trailingWhitespace = false,
   }) {
     // NOTE: this logic is largely duplicated in Parser.declarationValue. Most
     // changes here should be mirrored there.
 
     var start = scanner.state;
+    LineScannerState? beforeWhitespace;
     var buffer = InterpolationBuffer();
 
     var brackets = <int>[];
@@ -3572,24 +3579,29 @@ abstract base class StylesheetParser extends Parser {
             interpolatedIdentifier(expression: expression),
           );
           wroteNewline = false;
+          beforeWhitespace = null;
 
         case ($double_quote || $single_quote, false):
           buffer.addInterpolation(interpolatedStringToken());
           wroteNewline = false;
+          beforeWhitespace = null;
 
         case ($slash, false):
           switch (scanner.peekChar(1)) {
             case $asterisk:
               buffer.write(rawText(loudComment));
               wroteNewline = false;
+              beforeWhitespace = null;
 
             case $slash when silentComments:
               silentComment();
               wroteNewline = false;
+              beforeWhitespace = null;
 
             case _:
               buffer.writeCharCode(scanner.readChar());
               wroteNewline = false;
+              beforeWhitespace = null;
           }
 
         // Add a full interpolated identifier to handle cases like "#{...}--1",
@@ -3598,15 +3610,18 @@ abstract base class StylesheetParser extends Parser {
           buffer.addInterpolation(
             interpolatedIdentifier(expression: expression),
           );
+          beforeWhitespace = null;
           wroteNewline = false;
 
         case ($space || $tab, false)
             when !wroteNewline && scanner.peekChar(1).isWhitespace:
           // Collapse whitespace into a single character unless it's following a
           // newline, in which case we assume it's indentation.
+          beforeWhitespace ??= scanner.state;
           scanner.readChar();
 
         case ($space || $tab, false):
+          beforeWhitespace ??= scanner.state;
           buffer.writeCharCode(scanner.readChar());
 
         case ($lf || $cr || $ff, false)
@@ -3616,6 +3631,7 @@ abstract base class StylesheetParser extends Parser {
         case ($lf || $cr || $ff, false):
           // Collapse multiple newlines into one.
           if (!scanner.peekChar(-1).isNewline) buffer.writeln();
+          beforeWhitespace ??= scanner.state;
           scanner.readChar();
           wroteNewline = true;
 
@@ -3627,6 +3643,7 @@ abstract base class StylesheetParser extends Parser {
           buffer.writeCharCode(bracket);
           brackets.add(opposite(bracket));
           wroteNewline = false;
+          beforeWhitespace = null;
 
         case ($rparen || $rbrace || $rbracket, false):
           if (brackets.isEmpty) break loop;
@@ -3634,16 +3651,19 @@ abstract base class StylesheetParser extends Parser {
           scanner.expectChar(bracket);
           buffer.writeCharCode(bracket);
           wroteNewline = false;
+          beforeWhitespace = null;
 
         case ($semicolon, false):
           if (!allowSemicolon && brackets.isEmpty) break loop;
           buffer.writeCharCode(scanner.readChar());
           wroteNewline = false;
+          beforeWhitespace = null;
 
         case ($colon, false):
           if (!allowColon && brackets.isEmpty) break loop;
           buffer.writeCharCode(scanner.readChar());
           wroteNewline = false;
+          beforeWhitespace = null;
 
         case ($u || $U, _):
           var beforeUrl = scanner.state;
@@ -3656,6 +3676,7 @@ abstract base class StylesheetParser extends Parser {
               plain != "url-prefix") {
             buffer.addInterpolation(identifier);
             wroteNewline = false;
+            beforeWhitespace = null;
             continue loop;
           }
 
@@ -3666,6 +3687,7 @@ abstract base class StylesheetParser extends Parser {
             buffer.writeCharCode(scanner.readChar());
           }
           wroteNewline = false;
+          beforeWhitespace = null;
 
         case ($o || $O, _):
           if (endAfterOf && brackets.isEmpty) {
@@ -3679,6 +3701,7 @@ abstract base class StylesheetParser extends Parser {
             interpolatedIdentifier(expression: expression),
           );
           wroteNewline = false;
+          beforeWhitespace = null;
 
         case (null, _):
           break loop;
@@ -3689,16 +3712,32 @@ abstract base class StylesheetParser extends Parser {
             interpolatedIdentifier(expression: expression),
           );
           wroteNewline = false;
+          beforeWhitespace = null;
 
         case _:
           buffer.writeCharCode(scanner.readChar());
           wroteNewline = false;
+          beforeWhitespace = null;
       }
     }
 
-    if (brackets.isNotEmpty) scanner.expectChar(brackets.last);
+    if (brackets.isNotEmpty) {
+      scanner.expectChar(brackets.last);
+      beforeWhitespace = null;
+    }
     if (!allowEmpty && buffer.isEmpty) scanner.error("Expected token.");
-    return buffer.interpolation(spanFrom(start));
+
+    var interpolation = buffer.interpolation(spanFrom(start, beforeWhitespace));
+    if (!trailingWhitespace && beforeWhitespace != null) {
+      if (interpolation.contents case [...var before, String last]) {
+        return Interpolation(
+          [...before, last.trimRightCss()],
+          interpolation.spans,
+          interpolation.span,
+        );
+      }
+    }
+    return interpolation;
   }
 
   /// A helper method for [lastIndexOfWhitespaceAndComments].
@@ -4651,7 +4690,12 @@ abstract base class StylesheetParser extends Parser {
   Expression _supportsDeclarationValue(Expression name) {
     if (name case StringExpression(hasQuotes: false, :var text)
         when text.initialPlain.startsWith("--")) {
-      return StringExpression(_interpolatedDeclarationValue(expression: false));
+      return StringExpression(
+        _interpolatedDeclarationValue(
+          expression: false,
+          trailingWhitespace: true,
+        ),
+      );
     } else {
       whitespace(consumeNewlines: true);
       return _expression(consumeNewlines: true);

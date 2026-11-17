@@ -155,9 +155,9 @@ describe('a generic @-rule', () => {
           it('has a name', () => expect(node.name.toString()).toBe('foo'));
 
           it('has a paramsInterpolation', () =>
-            expect(node).toHaveInterpolation('paramsInterpolation', 'bar '));
+            expect(node).toHaveInterpolation('paramsInterpolation', 'bar'));
 
-          it('has matching params', () => expect(node.params).toBe('bar '));
+          it('has matching params', () => expect(node.params).toBe('bar'));
         });
       }
 
@@ -177,7 +177,7 @@ describe('a generic @-rule', () => {
           () =>
             new GenericAtRule({
               name: 'foo',
-              params: 'bar ',
+              params: 'bar',
               nodes: [],
             }),
         );
@@ -187,7 +187,7 @@ describe('a generic @-rule', () => {
           () =>
             new GenericAtRule({
               name: 'foo',
-              paramsInterpolation: 'bar ',
+              paramsInterpolation: 'bar',
               nodes: [],
             }),
         );
@@ -197,7 +197,7 @@ describe('a generic @-rule', () => {
         describeNode('with params', () =>
           utils.fromChildProps({
             name: 'foo',
-            params: 'bar ',
+            params: 'bar',
             nodes: [],
           }),
         );
@@ -205,7 +205,7 @@ describe('a generic @-rule', () => {
         describeNode('with an interpolation', () =>
           utils.fromChildProps({
             name: 'foo',
-            paramsInterpolation: 'bar ',
+            paramsInterpolation: 'bar',
             nodes: [],
           }),
         );
@@ -582,10 +582,10 @@ describe('a generic @-rule', () => {
 
         it('name', () => expect(clone.name).toBe('foo'));
 
-        it('params', () => expect(clone.params).toBe('bar '));
+        it('params', () => expect(clone.params).toBe('bar'));
 
         it('paramsInterpolation', () =>
-          expect(clone).toHaveInterpolation('paramsInterpolation', 'bar '));
+          expect(clone).toHaveInterpolation('paramsInterpolation', 'bar'));
 
         it('raws', () => expect(clone.raws).toEqual({between: '  '}));
 
