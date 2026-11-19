@@ -1,5 +1,86 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`an if() entry raws after last clause: <if(sass($foo): bar  )> 1`] = `
+LazyIfExpressionClauseRaws {
+  "after": "  ",
+  "before": "",
+  "between": ": ",
+  "else": undefined,
+}
+`;
+
+exports[`an if() entry raws after middle clause: <if(sass($foo): bar  ; sass($baz): bang)> 1`] = `
+LazyIfExpressionClauseRaws {
+  "after": "",
+  "before": " ",
+  "between": ": ",
+  "else": undefined,
+}
+`;
+
+exports[`an if() entry raws before condition first clause: <if(  sass($foo): bar)> 1`] = `
+LazyIfExpressionClauseRaws {
+  "after": "",
+  "before": "  ",
+  "between": ": ",
+  "else": undefined,
+}
+`;
+
+exports[`an if() entry raws before condition middle clause: <if(sass($foo): bar;  sass($baz): bang)> 1`] = `
+LazyIfExpressionClauseRaws {
+  "after": "",
+  "before": "  ",
+  "between": ": ",
+  "else": undefined,
+}
+`;
+
+exports[`an if() entry raws before else first clause: <if(  else: bar)> 1`] = `
+LazyIfExpressionClauseRaws {
+  "after": "",
+  "before": "  ",
+  "between": ": ",
+  "else": "else",
+}
+`;
+
+exports[`an if() entry raws before else middle clause: <if(sass($foo): bar;  else: bang)> 1`] = `
+LazyIfExpressionClauseRaws {
+  "after": "",
+  "before": "  ",
+  "between": ": ",
+  "else": "else",
+}
+`;
+
+exports[`an if() entry raws between condition: <if(sass($foo) : bar)> 1`] = `
+LazyIfExpressionClauseRaws {
+  "after": "",
+  "before": "",
+  "between": " : ",
+  "else": undefined,
+}
+`;
+
+exports[`an if() entry raws between else: <if(else : bar)> 1`] = `
+LazyIfExpressionClauseRaws {
+  "after": "",
+  "before": "",
+  "between": " : ",
+  "else": "else",
+}
+`;
+
+exports[`an if() entry raws else: <if(ElSe: bar)> 1`] = `
+LazyIfExpressionClauseRaws {
+  "after": "",
+  "before": "",
+  "between": ": ",
+  "else": "ElSe",
+}
+`;
+
 exports[`an if() entry toJSON with condition 1`] = `
 {
   "condition": <sass($foo)>,

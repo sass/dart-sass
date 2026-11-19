@@ -1,5 +1,33 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`an if expression raws no trailing whitespace with semicolon: <if(sass($foo): bar ;)> 1`] = `
+LazyIfExpressionRaws {
+  "beforeClose": "",
+  "trailingSemi": true,
+}
+`;
+
+exports[`an if expression raws no trailing whitespace without semicolon: <if(sass($foo): bar)> 1`] = `
+LazyIfExpressionRaws {
+  "beforeClose": "",
+  "trailingSemi": false,
+}
+`;
+
+exports[`an if expression raws trailing whitespace with semicolon: <if(sass($foo): bar ;  )> 1`] = `
+LazyIfExpressionRaws {
+  "beforeClose": "  ",
+  "trailingSemi": true,
+}
+`;
+
+exports[`an if expression raws trailing whitespace without semicolon: <if(sass($foo): bar  )> 1`] = `
+LazyIfExpressionRaws {
+  "beforeClose": "  ",
+  "trailingSemi": false,
+}
+`;
+
 exports[`an if expression toJSON 1`] = `
 {
   "inputs": [
@@ -13,7 +41,10 @@ exports[`an if expression toJSON 1`] = `
     <sass($foo): bar>,
     <else: baz>,
   ],
-  "raws": {},
+  "raws": LazyIfExpressionRaws {
+    "beforeClose": "",
+    "trailingSemi": false,
+  },
   "sassType": "if-expr",
   "source": <1:4-1:34 in 0>,
 }
