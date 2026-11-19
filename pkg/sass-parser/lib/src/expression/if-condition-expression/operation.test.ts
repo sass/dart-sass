@@ -827,7 +827,7 @@ describe('an if() condition operation', () => {
 
   describe('clone()', () => {
     beforeEach(() => {
-      node.raws.operators = [{before: '  '}];
+      node = utils.parseIfConditionExpression('sass($foo)  and/**/sass($bar)');
     });
 
     describe('with no overrides', () => {
@@ -861,7 +861,13 @@ describe('an if() condition operation', () => {
 
         it('undefined', () =>
           expect(node.clone({raws: undefined}).raws).toEqual({
-            operators: [{before: '  '}],
+            operators: [
+              {
+                operator: {raw: 'and', value: 'and'},
+                before: '  ',
+                after: '/**/',
+              },
+            ],
           }));
       });
 
@@ -888,6 +894,33 @@ describe('an if() condition operation', () => {
         });
       });
     });
+  });
+
+  describe('raws', () => {
+    utils.testIfConditionExpressionRaws(
+      'without whitespace',
+      'sass($foo)and sass($bar)',
+    );
+
+    utils.testIfConditionExpressionRaws(
+      'with whitespace',
+      'sass($foo)  and  sass($bar)',
+    );
+
+    utils.testIfConditionExpressionRaws(
+      'with unusual casing',
+      'sass($foo) AND sass($bar)',
+    );
+
+    utils.testIfConditionExpressionRaws(
+      'with an escape',
+      'sass($foo) \\61nd sass($bar)',
+    );
+
+    utils.testIfConditionExpressionRaws(
+      'with multiple operators',
+      'sass($foo) or sass($bar) or sass($baz)',
+    );
   });
 
   describe('toJSON', () => {
