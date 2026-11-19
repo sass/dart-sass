@@ -371,3 +371,15 @@ describe('an if() entry', () => {
       ).toMatchSnapshot());
   });
 });
+
+/** Declares a snapshot test named {@link title} for {@link source}'s raws. */
+export function testIfClauseRaws(
+  title: string,
+  source: string,
+  index?: number,
+): void {
+  it(`${title}: <${source}>`, () =>
+    expect(
+      (utils.parseExpression(source) as IfExpression).nodes[index ?? 0].raws,
+    ).toMatchSnapshot());
+}
