@@ -1,6 +1,6 @@
 ## 0.5.7-dev
 
-* No user-visible changes.
+* Compute raws for parsed `Root` nodes.
 
 ## 0.5.6
 
