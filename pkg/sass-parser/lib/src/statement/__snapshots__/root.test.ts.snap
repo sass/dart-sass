@@ -1,5 +1,124 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`a root node raws after the final child with children nothing: <a {}> 1`] = `
+LazyRootRaws {
+  "after": "",
+  "semicolon": false,
+}
+`;
+
+exports[`a root node raws after the final child with children one semicolon: <a {};> 1`] = `
+LazyRootRaws {
+  "after": "",
+  "semicolon": false,
+}
+`;
+
+exports[`a root node raws after the final child with children semicolon then whitespace: <a {};  > 1`] = `
+LazyRootRaws {
+  "after": "  ",
+  "semicolon": false,
+}
+`;
+
+exports[`a root node raws after the final child with children semicolon whitespace semicolon: <a {};  ;> 1`] = `
+LazyRootRaws {
+  "after": "  ;",
+  "semicolon": false,
+}
+`;
+
+exports[`a root node raws after the final child with children two semicolons: <a {};;> 1`] = `
+LazyRootRaws {
+  "after": ";",
+  "semicolon": false,
+}
+`;
+
+exports[`a root node raws after the final child with children whitespace then semicolon: <a {}  ;> 1`] = `
+LazyRootRaws {
+  "after": "",
+  "semicolon": false,
+}
+`;
+
+exports[`a root node raws after the final child with children whitespace: <a {}  > 1`] = `
+LazyRootRaws {
+  "after": "  ",
+  "semicolon": false,
+}
+`;
+
+exports[`a root node raws after the final child without children nothing: <@foo> 1`] = `
+LazyRootRaws {
+  "after": "",
+  "semicolon": false,
+}
+`;
+
+exports[`a root node raws after the final child without children one semicolon: <@foo;> 1`] = `
+LazyRootRaws {
+  "after": "",
+  "semicolon": true,
+}
+`;
+
+exports[`a root node raws after the final child without children semicolon then whitespace: <@foo;  > 1`] = `
+LazyRootRaws {
+  "after": "  ",
+  "semicolon": true,
+}
+`;
+
+exports[`a root node raws after the final child without children semicolon whitespace semicolon: <@foo;  ;> 1`] = `
+LazyRootRaws {
+  "after": "  ;",
+  "semicolon": true,
+}
+`;
+
+exports[`a root node raws after the final child without children two semicolons: <@foo;;> 1`] = `
+LazyRootRaws {
+  "after": ";",
+  "semicolon": true,
+}
+`;
+
+exports[`a root node raws after the final child without children whitespace then semicolon: <@foo  ;> 1`] = `
+LazyRootRaws {
+  "after": "",
+  "semicolon": true,
+}
+`;
+
+exports[`a root node raws after the final child without children whitespace: <@foo  > 1`] = `
+LazyRootRaws {
+  "after": "",
+  "semicolon": false,
+}
+`;
+
+exports[`a root node raws without any children empty: <> 1`] = `
+LazyRootRaws {
+  "after": "",
+  "semicolon": undefined,
+}
+`;
+
+exports[`a root node raws without any children whitespace: <  > 1`] = `
+LazyRootRaws {
+  "after": "  ",
+  "semicolon": undefined,
+}
+`;
+
+exports[`a root node raws without any children with a semicolon: < ; > 1`] = `
+LazyRootRaws {
+  "after": " ; ",
+  "semicolon": undefined,
+}
+`;
+
 exports[`a root node toJSON with children 1`] = `
 {
   "inputs": [
