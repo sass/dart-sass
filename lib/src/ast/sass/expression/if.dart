@@ -20,18 +20,17 @@ import '../../../visitor/interface/if_condition_expression.dart';
 ///
 /// {@category AST}
 final class IfExpression(
-  Iterable<(IfConditionExpression?, Expression)> branches,
+  Iterable<IfExpressionClause> clauses,
   @override final FileSpan span,
 ) extends Expression {
-  /// The conditional branches that make up the `if()`.
+  /// The conditional clauses that make up the `if()`.
   ///
   /// A `null` expression indicates an `else` branch that is always evaluated.
-  final List<(IfConditionExpression?, Expression)> branches =
-      List.unmodifiableOf(branches);
+  final List<IfExpressionClause> clauses = List.unmodifiableOf(clauses);
 
   this {
-    if (this.branches.isEmpty) {
-      throw ArgumentError.value(this.branches, "branches", "may not be empty");
+    if (this.clauses.isEmpty) {
+      throw ArgumentError.value(this.clauses, "clauses", "may not be empty");
     }
   }
 
@@ -42,20 +41,47 @@ final class IfExpression(
   String toString() {
     var buffer = StringBuffer("if(");
     var first = true;
-    for (var (condition, expression) in branches) {
+    for (var clause in clauses) {
       if (first) {
         first = false;
       } else {
         buffer.write("; ");
       }
 
-      buffer.write(condition ?? "else");
-      buffer.write(": ");
-      buffer.write(expression);
+      buffer.write(clause);
     }
     buffer.writeCharCode($rparen);
     return buffer.toString();
   }
+}
+
+final class IfExpressionClause implements SassNode {
+  /// The condition that determines whether this clause will be chosen.
+  ///
+  /// If this is `null`, this is an `else` clause.
+  final IfConditionExpression? condition;
+
+  /// The expression whose value will be used if this clause's condition
+  /// matches.
+  final Expression value;
+
+  /// The span covering this clause.
+  ///
+  /// This is `null` exactly when `condition` is not `null`, since in that case
+  /// the span can be determined dynamically.
+  final FileSpan? _span;
+
+  @override
+  FileSpan get span => _span ?? condition!.span.expand(value.span);
+
+  /// Creates a new [IfExpressionClause] with a non-`else` condition.
+  new(IfConditionExpression this.condition, this.value) : _span = null;
+
+  /// Creates a new [IfExpressionClause] with an `else` condition.
+  new elseClause(this.value, this._span) : condition = null;
+
+  @override
+  String toString() => "${condition ?? 'else'}: $value";
 }
 
 /// The parent class of conditions in an [IfExpression].

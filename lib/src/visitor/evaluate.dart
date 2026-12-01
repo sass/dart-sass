@@ -5,7 +5,7 @@
 // DO NOT EDIT. This file was generated from async_evaluate.dart.
 // See tool/grind/synchronize.dart for details.
 //
-// Checksum: 105c5ba97e21915e5b815453d424a1d27db25b31
+// Checksum: da83484966a8434cb3ac8fa845b7066c9f56aa75
 //
 // ignore_for_file: unused_import
 
@@ -2915,18 +2915,18 @@ final class _EvaluateVisitor({
   @override
   Value visitIfExpression(IfExpression node) {
     List<(String, Value)>? results;
-    for (var (condition, expression) in node.branches) {
-      var result = condition?.accept(this) ?? true;
+    for (var clause in node.clauses) {
+      var result = clause.condition?.accept(this) ?? true;
       switch (result) {
         case String condition:
           results ??= [];
-          results.add((condition, expression.accept(this)));
+          results.add((condition, clause.value.accept(this)));
 
         case true when results != null:
-          results.add(('else', expression.accept(this)));
+          results.add(('else', clause.value.accept(this)));
 
         case true:
-          return expression.accept(this);
+          return clause.value.accept(this);
       }
     }
 

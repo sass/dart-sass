@@ -91,8 +91,13 @@ exports[`an if() entry toJSON with condition 1`] = `
       "id": "<input css _____>",
     },
   ],
-  "raws": {},
-  "sassType": "if-entry",
+  "raws": LazyIfExpressionClauseRaws {
+    "after": "",
+    "before": "",
+    "between": ": ",
+    "else": undefined,
+  },
+  "sassType": "if-expression-clause",
   "value": <bar>,
 }
 `;
@@ -107,8 +112,13 @@ exports[`an if() entry toJSON with else 1`] = `
       "id": "<input css _____>",
     },
   ],
-  "raws": {},
-  "sassType": "if-entry",
+  "raws": LazyIfExpressionClauseRaws {
+    "after": "",
+    "before": "",
+    "between": ": ",
+    "else": "else",
+  },
+  "sassType": "if-expression-clause",
   "value": <foo>,
 }
 `;

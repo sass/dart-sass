@@ -42,7 +42,7 @@ export function parseIfConditionExpression<T extends AnyIfConditionExpression>(
   text: string,
 ): T {
   const ifEntry = (parseExpression(`if(${text}: a)`) as IfExpression).nodes[0];
-  expect(ifEntry.sassType).toEqual('if-entry');
+  expect(ifEntry.sassType).toEqual('if-expression-clause');
   return ifEntry.condition! as T;
 }
 

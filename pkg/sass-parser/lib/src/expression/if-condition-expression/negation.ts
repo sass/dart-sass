@@ -13,7 +13,7 @@ import {
   IfConditionExpression,
   IfConditionExpressionProps,
 } from './index';
-import {IfEntry} from '../if-entry';
+import {IfExpressionClause} from '../if-clause';
 import {LazyRaws} from '../../lazy-raws';
 import {LazySource} from '../../lazy-source';
 import {convertIfConditionExpression} from './convert';
@@ -49,7 +49,7 @@ export interface IfConditionNegationProps extends NodeProps {
 export class IfConditionNegation extends IfConditionExpression {
   readonly sassType = 'if-condition-negation' as const;
   declare raws: IfConditionNegationRaws;
-  declare parent: IfEntry | AnyIfConditionExpression | undefined;
+  declare parent: IfExpressionClause | AnyIfConditionExpression | undefined;
 
   /** The negated condition. */
   get negated(): AnyIfConditionExpression {

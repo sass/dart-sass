@@ -13,7 +13,7 @@ import {
   IfConditionExpression,
   IfConditionExpressionProps,
 } from './index';
-import {IfEntry} from '../if-entry';
+import {IfExpressionClause} from '../if-clause';
 import {LazyRaws} from '../../lazy-raws';
 import {LazySource} from '../../lazy-source';
 import {convertIfConditionExpression} from './convert';
@@ -77,7 +77,7 @@ export class IfConditionOperation
 {
   readonly sassType = 'if-condition-operation' as const;
   declare raws: IfConditionOperationRaws;
-  declare parent: IfEntry | AnyIfConditionExpression | undefined;
+  declare parent: IfExpressionClause | AnyIfConditionExpression | undefined;
 
   /** The boolean operator. */
   get operator(): 'and' | 'or' {

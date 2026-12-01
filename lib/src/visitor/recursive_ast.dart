@@ -196,9 +196,9 @@ mixin RecursiveAstVisitor on RecursiveStatementVisitor
 
   @override
   void visitIfExpression(IfExpression node) {
-    for (var (condition, value) in node.branches) {
-      condition?.accept(this);
-      value.accept(this);
+    for (var clause in node.clauses) {
+      clause.condition?.accept(this);
+      clause.value.accept(this);
     }
   }
 
