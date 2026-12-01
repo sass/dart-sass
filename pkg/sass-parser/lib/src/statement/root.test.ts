@@ -153,102 +153,30 @@ describe('a root node', () => {
   describe('raws', () => {
     describe('after the final child', () => {
       describe('without children', () => {
-        it('nothing', () =>
-          expect(scss.parse('@foo').raws).toEqual({
-            semicolon: false,
-            after: '',
-          }));
-
-        it('whitespace', () =>
-          expect(scss.parse('@foo  ').raws).toEqual({
-            semicolon: false,
-            after: '',
-          }));
-
-        it('one semicolon', () =>
-          expect(scss.parse('@foo;').raws).toEqual({
-            semicolon: true,
-            after: '',
-          }));
-
-        it('two semicolons', () =>
-          expect(scss.parse('@foo;;').raws).toEqual({
-            semicolon: true,
-            after: ';',
-          }));
-
-        it('whitespace then semicolon', () =>
-          expect(scss.parse('@foo  ;').raws).toEqual({
-            semicolon: true,
-            after: '',
-          }));
-
-        it('semicolon then whitespace', () =>
-          expect(scss.parse('@foo;  ').raws).toEqual({
-            semicolon: true,
-            after: '  ',
-          }));
-
-        it('semicolon whitespace semicolon', () =>
-          expect(scss.parse('@foo;  ;').raws).toEqual({
-            semicolon: true,
-            after: '  ;',
-          }));
+        testRootRaws('nothing', '@foo');
+        testRootRaws('whitespace', '@foo  ');
+        testRootRaws('one semicolon', '@foo;');
+        testRootRaws('two semicolons', '@foo;;');
+        testRootRaws('whitespace then semicolon', '@foo  ;');
+        testRootRaws('semicolon then whitespace', '@foo;  ');
+        testRootRaws('semicolon whitespace semicolon', '@foo;  ;');
       });
 
       describe('with children', () => {
-        it('nothing', () =>
-          expect(scss.parse('a {}').raws).toEqual({
-            semicolon: false,
-            after: '',
-          }));
-
-        it('whitespace', () =>
-          expect(scss.parse('a {}  ').raws).toEqual({
-            semicolon: false,
-            after: '  ',
-          }));
-
-        it('one semicolon', () =>
-          expect(scss.parse('a {};').raws).toEqual({
-            semicolon: false,
-            after: '',
-          }));
-
-        it('two semicolons', () =>
-          expect(scss.parse('a {};;').raws).toEqual({
-            semicolon: false,
-            after: ';',
-          }));
-
-        it('whitespace then semicolon', () =>
-          expect(scss.parse('a {}  ;').raws).toEqual({
-            semicolon: false,
-            after: '',
-          }));
-
-        it('semicolon then whitespace', () =>
-          expect(scss.parse('a {};  ').raws).toEqual({
-            semicolon: false,
-            after: '  ',
-          }));
-
-        it('semicolon whitespace semicolon', () =>
-          expect(scss.parse('a {};  ;').raws).toEqual({
-            semicolon: false,
-            after: '  ;',
-          }));
+        testRootRaws('nothing', 'a {}');
+        testRootRaws('whitespace', 'a {}  ');
+        testRootRaws('one semicolon', 'a {};');
+        testRootRaws('two semicolons', 'a {};;');
+        testRootRaws('whitespace then semicolon', 'a {}  ;');
+        testRootRaws('semicolon then whitespace', 'a {};  ');
+        testRootRaws('semicolon whitespace semicolon', 'a {};  ;');
       });
     });
 
     describe('without any children', () => {
-      it('empty', () => expect(scss.parse('').raws).toEqual({after: ''}));
-
-      it('whitespace', () =>
-        expect(scss.parse('  ').raws).toEqual({after: '  '}));
-
-      it('with a semicolon', () =>
-        expect(scss.parse(' ; ').raws).toEqual({after: ' ; '}));
+      testRootRaws('empty', '');
+      testRootRaws('whitespace', '  ');
+      testRootRaws('with a semicolon', ' ; ');
     });
   });
 
@@ -258,3 +186,9 @@ describe('a root node', () => {
     it('with children', () => expect(scss.parse('@foo;')).toMatchSnapshot());
   });
 });
+
+/** Declares a snapshot test named {@link title} for {@link source}'s raws. */
+export function testRootRaws(title: string, source: string): void {
+  it(`${title}: <${source}>`, () =>
+    expect(scss.parse(source).raws).toMatchSnapshot());
+}
