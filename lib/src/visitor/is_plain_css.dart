@@ -36,12 +36,9 @@ class const IsPlainCssVisitor({
       node.namespace == null && _visitArgumentList(node.arguments);
 
   @override
-  bool visitIfExpression(IfExpression node) => node.branches.every(
-    (pair) => switch (pair) {
-      (var condition?, var branch) =>
-        condition.accept(this) && branch.accept(this),
-      (_, var branch) => branch.accept(this),
-    },
+  bool visitIfExpression(IfExpression node) => node.clauses.every(
+    (clause) =>
+        (clause.condition?.accept(this) ?? true) && clause.value.accept(this),
   );
 
   @override

@@ -64,19 +64,19 @@ class SourceInterpolationVisitor
   @override
   void visitIfExpression(IfExpression node) {
     FileSpan? lastSpan;
-    for (var (condition, expression) in node.branches) {
-      var firstSpan = condition?.span ?? expression.span;
+    for (var clause in node.clauses) {
+      var firstSpan = clause.condition?.span ?? clause.value.span;
       buffer?.write(
         (lastSpan?.between(firstSpan) ?? node.span.before(firstSpan)).text,
       );
 
-      if (condition != null) {
+      if (clause.condition case var condition?) {
         condition.accept(this);
-        buffer?.write(condition.span.between(expression.span).text);
+        buffer?.write(condition.span.between(clause.value.span).text);
       }
 
-      expression.accept(this);
-      lastSpan = expression.span;
+      clause.value.accept(this);
+      lastSpan = clause.span;
     }
   }
 

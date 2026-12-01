@@ -5,30 +5,33 @@
 import {
   IfConditionExpression,
   IfConditionSass,
-  IfEntry,
   IfExpression,
+  IfExpressionClause,
   StringExpression,
   VariableExpression,
 } from '../..';
 import * as utils from '../../../test/utils';
 
 describe('an if() entry', () => {
-  let node: IfEntry;
+  let node: IfExpressionClause;
   beforeEach(
     () =>
-      void (node = new IfEntry({
+      void (node = new IfExpressionClause({
         condition: {variableName: 'foo'},
         value: {text: 'bar'},
       })),
   );
 
   describe('with a condition', () => {
-    function describeNode(description: string, create: () => IfEntry): void {
+    function describeNode(
+      description: string,
+      create: () => IfExpressionClause,
+    ): void {
       describe(description, () => {
         beforeEach(() => (node = create()));
 
         it('has a sassType', () =>
-          expect(node.sassType.toString()).toBe('if-entry'));
+          expect(node.sassType.toString()).toBe('if-expression-clause'));
 
         it('has a condition', () =>
           expect(node).toHaveNode('condition', 'sass($foo)'));
@@ -49,7 +52,7 @@ describe('an if() entry', () => {
         describeNode(
           'with a Condition and an Expression',
           () =>
-            new IfEntry([
+            new IfExpressionClause([
               new IfConditionSass({variableName: 'foo'}),
               new StringExpression({text: 'bar'}),
             ]),
@@ -58,7 +61,7 @@ describe('an if() entry', () => {
         describeNode(
           'with two Expressions',
           () =>
-            new IfEntry([
+            new IfExpressionClause([
               new VariableExpression({variableName: 'foo'}),
               new StringExpression({text: 'bar'}),
             ]),
@@ -67,12 +70,15 @@ describe('an if() entry', () => {
         describeNode(
           'with an IfConditionExpressionProps and an ExpressionProps',
           () =>
-            new IfEntry([{expression: {variableName: 'foo'}}, {text: 'bar'}]),
+            new IfExpressionClause([
+              {expression: {variableName: 'foo'}},
+              {text: 'bar'},
+            ]),
         );
 
         describeNode(
           'with two ExpressionProps',
-          () => new IfEntry([{variableName: 'foo'}, {text: 'bar'}]),
+          () => new IfExpressionClause([{variableName: 'foo'}, {text: 'bar'}]),
         );
       });
 
@@ -80,7 +86,7 @@ describe('an if() entry', () => {
         describeNode(
           'with a Condition and an Expression',
           () =>
-            new IfEntry({
+            new IfExpressionClause({
               condition: new IfConditionSass({variableName: 'foo'}),
               value: new StringExpression({text: 'bar'}),
             }),
@@ -89,7 +95,7 @@ describe('an if() entry', () => {
         describeNode(
           'with two Expressions',
           () =>
-            new IfEntry({
+            new IfExpressionClause({
               condition: new VariableExpression({variableName: 'foo'}),
               value: new StringExpression({text: 'bar'}),
             }),
@@ -98,7 +104,7 @@ describe('an if() entry', () => {
         describeNode(
           'with an IfConditionExpressionProps and an ExpressionProps',
           () =>
-            new IfEntry({
+            new IfExpressionClause({
               condition: {expression: {variableName: 'foo'}},
               value: {text: 'bar'},
             }),
@@ -107,7 +113,7 @@ describe('an if() entry', () => {
         describeNode(
           'with ExpressionProps',
           () =>
-            new IfEntry({
+            new IfExpressionClause({
               condition: {variableName: 'foo'},
               value: {text: 'bar'},
             }),
@@ -117,12 +123,15 @@ describe('an if() entry', () => {
   });
 
   describe('with else', () => {
-    function describeNode(description: string, create: () => IfEntry): void {
+    function describeNode(
+      description: string,
+      create: () => IfExpressionClause,
+    ): void {
       describe(description, () => {
         beforeEach(() => (node = create()));
 
         it('has a sassType', () =>
-          expect(node.sassType.toString()).toBe('if-entry'));
+          expect(node.sassType.toString()).toBe('if-expression-clause'));
 
         it('has else', () => expect(node.condition).toBe('else'));
 
@@ -140,12 +149,16 @@ describe('an if() entry', () => {
       describe('with an array', () => {
         describeNode(
           'with an Expression',
-          () => new IfEntry(['else', new StringExpression({text: 'foo'})]),
+          () =>
+            new IfExpressionClause([
+              'else',
+              new StringExpression({text: 'foo'}),
+            ]),
         );
 
         describeNode(
           'with an ExpressionProps',
-          () => new IfEntry(['else', {text: 'foo'}]),
+          () => new IfExpressionClause(['else', {text: 'foo'}]),
         );
       });
 
@@ -153,7 +166,7 @@ describe('an if() entry', () => {
         describeNode(
           'with an Expression',
           () =>
-            new IfEntry({
+            new IfExpressionClause({
               condition: 'else',
               value: new StringExpression({text: 'foo'}),
             }),
@@ -161,7 +174,8 @@ describe('an if() entry', () => {
 
         describeNode(
           'with ExpressionProps',
-          () => new IfEntry({condition: 'else', value: {text: 'foo'}}),
+          () =>
+            new IfExpressionClause({condition: 'else', value: {text: 'foo'}}),
         );
       });
     });
@@ -223,7 +237,7 @@ describe('an if() entry', () => {
     describe('to SCSS', () => {
       describe('with a condition', () => {
         beforeEach(() => {
-          node = new IfEntry({
+          node = new IfExpressionClause({
             condition: {variableName: 'foo'},
             value: {text: 'bar'},
           });
@@ -256,7 +270,7 @@ describe('an if() entry', () => {
 
       describe('with else', () => {
         beforeEach(() => {
-          node = new IfEntry({
+          node = new IfExpressionClause({
             condition: 'else',
             value: {text: 'bar'},
           });
@@ -290,15 +304,14 @@ describe('an if() entry', () => {
   });
 
   describe('clone()', () => {
-    let original: IfEntry;
+    let original: IfExpressionClause;
     beforeEach(() => {
-      original = (utils.parseExpression('if(sass($foo): bar)') as IfExpression)
+      original = (utils.parseExpression('if(sass($foo) : bar)') as IfExpression)
         .nodes[0];
-      original.raws.between = ' : ';
     });
 
     describe('with no overrides', () => {
-      let clone: IfEntry;
+      let clone: IfExpressionClause;
       beforeEach(() => void (clone = original.clone()));
 
       describe('has the same properties:', () => {
@@ -325,7 +338,10 @@ describe('an if() entry', () => {
 
         it('undefined', () =>
           expect(original.clone({raws: undefined}).raws).toEqual({
+            after: '',
+            before: '',
             between: ' : ',
+            else: undefined,
           }));
       });
 
@@ -356,6 +372,47 @@ describe('an if() entry', () => {
             'bar',
           ));
       });
+    });
+  });
+
+  describe('raws', () => {
+    testIfClauseRaws('else', 'if(ElSe: bar)');
+
+    describe('before', () => {
+      describe('condition', () => {
+        testIfClauseRaws('first clause', 'if(  sass($foo): bar)');
+
+        testIfClauseRaws(
+          'middle clause',
+          'if(sass($foo): bar;  sass($baz): bang)',
+          1,
+        );
+      });
+
+      describe('else', () => {
+        testIfClauseRaws('first clause', 'if(  else: bar)');
+
+        testIfClauseRaws(
+          'middle clause',
+          'if(sass($foo): bar;  else: bang)',
+          1,
+        );
+      });
+    });
+
+    describe('between', () => {
+      testIfClauseRaws('condition', 'if(sass($foo) : bar)');
+      testIfClauseRaws('else', 'if(else : bar)');
+    });
+
+    describe('after', () => {
+      testIfClauseRaws(
+        'middle clause',
+        'if(sass($foo): bar  ; sass($baz): bang)',
+        1,
+      );
+
+      testIfClauseRaws('last clause', 'if(sass($foo): bar  )');
     });
   });
 

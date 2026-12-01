@@ -10,7 +10,7 @@ import * as utils from '../../utils';
 import {fromProps} from '../from-props';
 import {AnyExpression, ExpressionProps} from '../index';
 import {AnyIfConditionExpression, IfConditionExpression} from './index';
-import {IfEntry} from '../if-entry';
+import {IfExpressionClause} from '../if-clause';
 import {convertExpression} from '../convert';
 import {LazyRaws} from '../../lazy-raws';
 import {LazySource} from '../../lazy-source';
@@ -54,7 +54,7 @@ export type IfConditionSassProps =
 export class IfConditionSass extends IfConditionExpression {
   readonly sassType = 'if-condition-sass' as const;
   declare raws: IfConditionSassRaws;
-  declare parent: IfEntry | AnyIfConditionExpression | undefined;
+  declare parent: IfExpressionClause | AnyIfConditionExpression | undefined;
 
   /** The boolean expression. */
   get expression(): AnyExpression {

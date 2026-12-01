@@ -46,6 +46,10 @@ extension SpanExtensions on FileSpan {
       subspan(0, StylesheetParser.lastIndexOfWhitespaceAndComments(text));
 
   /// Returns a span covering the trailing whitespace and comments in this span.
+  FileSpan initialWhitespace() =>
+      subspan(0, Parser.indexAfterWhitespaceAndComments(text));
+
+  /// Returns a span covering the trailing whitespace and comments in this span.
   FileSpan trailingWhitespace() =>
       subspan(StylesheetParser.lastIndexOfWhitespaceAndComments(text));
 

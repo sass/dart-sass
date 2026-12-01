@@ -8,7 +8,7 @@ import {NodeProps} from '../../node';
 import type * as sassInternal from '../../sass-internal';
 import * as utils from '../../utils';
 import {AnyIfConditionExpression, IfConditionExpression} from './index';
-import {IfEntry} from '../if-entry';
+import {IfExpressionClause} from '../if-clause';
 import {LazyRaws} from '../../lazy-raws';
 import {LazySource} from '../../lazy-source';
 import {Interpolation, InterpolationProps} from '../../interpolation';
@@ -45,7 +45,7 @@ export interface IfConditionFunctionProps extends NodeProps {
 export class IfConditionFunction extends IfConditionExpression {
   readonly sassType = 'if-condition-function' as const;
   declare raws: IfConditionFunctionRaws;
-  declare parent: IfEntry | AnyIfConditionExpression | undefined;
+  declare parent: IfExpressionClause | AnyIfConditionExpression | undefined;
 
   /** The function's name. */
   get name(): Interpolation {

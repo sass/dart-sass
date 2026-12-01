@@ -27,7 +27,7 @@ import {ComplexSelectorComponent} from './selector/complex-component';
 import {SelectorList} from './selector/list';
 import {QualifiedName} from './selector/qualified-name';
 import {StaticImport} from './static-import';
-import {IfEntry} from './expression/if-entry';
+import {IfExpressionClause} from './expression/if-clause';
 
 /** The union type of all Sass nodes. */
 export type AnyNode =
@@ -43,7 +43,7 @@ export type AnyNode =
   | Configuration
   | ConfiguredVariable
   | DynamicImport
-  | IfEntry
+  | IfExpressionClause
   | ImportList
   | Interpolation
   | MapEntry
@@ -73,7 +73,7 @@ export type NodeType =
   | 'configuration'
   | 'configured-variable'
   | 'dynamic-import'
-  | 'if-entry'
+  | 'if-expression-clause'
   | 'import-list'
   | 'interpolation'
   | 'map-entry'

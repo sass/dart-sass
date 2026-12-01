@@ -1,7 +1,9 @@
 ## 0.6.0-dev
 
+* Rename `IfEntry` to `IfExpressionClause` to match Dart Sass's API.
+
 * Compute raws for parsed `Root` nodes, binary operations, color literals,
-  function expressions, and `if()` conditions.
+  function expressions, and `if()` expressions.
 
 * Remove the `IfExpression.afterOpen` raw. In keeping with PostCSS, we can use
   `IfEntry.before` for this without losing any information.

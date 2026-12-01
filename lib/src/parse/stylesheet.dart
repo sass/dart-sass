@@ -3129,13 +3129,22 @@ abstract class StylesheetParser(
   IfExpression ifExpression(LineScannerState start) {
     scanner.expectChar($lparen);
     whitespace(consumeNewlines: true);
-    var branches = <(IfConditionExpression?, Expression)>[];
+    var branches = <IfExpressionClause>[];
     while (scanner.peekChar() != $rparen) {
+      var beforeClause = scanner.state;
       var condition = scanIdentifier("else") ? null : _ifConditionExpression();
       whitespace(consumeNewlines: true);
       scanner.expectChar($colon);
       whitespace(consumeNewlines: true);
-      branches.add((condition, _expression(consumeNewlines: true)));
+      var expression = _expression(consumeNewlines: true);
+      branches.add(
+        condition == null
+            ? IfExpressionClause.elseClause(
+                expression,
+                scanner.spanFrom(beforeClause),
+              )
+            : IfExpressionClause(condition, expression),
+      );
       whitespace(consumeNewlines: true);
       if (!scanner.scanChar($semicolon)) break;
       whitespace(consumeNewlines: true);

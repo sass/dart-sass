@@ -13,7 +13,8 @@ import * as utils from './utils';
  * relatively-expensive span manipulation is only done when necessary to
  * reserialize nodes with the same formatting.
  *
- * Subclasses must define a constructor with `T` as its only argument.
+ * Subclasses must either define a constructor with `T` as its only argument or
+ * override {@link _cloneWithoutRaws} to construct a clone manually.
  */
 export abstract class LazyRaws<T extends sassInternal.SassNode> {
   /** The AST node from whose span(s) we determine the raws. */
@@ -71,9 +72,20 @@ export abstract class LazyRaws<T extends sassInternal.SassNode> {
    * Creates a copy of this, preserving any raws that have been set or computed.
    */
   _clone(): this {
-    const result = new (this.constructor as new (node: T) => this)(this._node);
+    const result = this._cloneWithoutRaws();
     result.#inner = utils.maybeClone(this.#inner);
     return result;
+  }
+
+  /**
+   * Creates a copy of this without preserving raws.
+   *
+   * By default, this calls `this.constructor(this._node)`, but subclasses may
+   * override it to preserve more state. Raws are automatically preserved in the
+   * base class's implementation of {@link _clone}, which calls this.
+   */
+  protected _cloneWithoutRaws(): this {
+    return new (this.constructor as new (node: T) => this)(this._node);
   }
 
   /**

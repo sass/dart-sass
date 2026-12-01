@@ -149,8 +149,8 @@ mixin AstSearchVisitor<T> on StatementSearchVisitor<T>
       visitArgumentList(node.arguments);
 
   @override
-  T? visitIfExpression(IfExpression node) => node.branches.search(
-    (pair) => pair.$1?.accept(this) ?? pair.$2.accept(this),
+  T? visitIfExpression(IfExpression node) => node.clauses.search(
+    (clause) => clause.condition?.accept(this) ?? clause.value.accept(this),
   );
 
   @override

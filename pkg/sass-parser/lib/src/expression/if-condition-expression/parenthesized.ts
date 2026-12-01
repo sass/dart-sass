@@ -13,7 +13,7 @@ import {
   IfConditionExpression,
   IfConditionExpressionProps,
 } from './index';
-import {IfEntry} from '../if-entry';
+import {IfExpressionClause} from '../if-clause';
 import {LazyRaws} from '../../lazy-raws';
 import {LazySource} from '../../lazy-source';
 import {convertIfConditionExpression} from './convert';
@@ -49,7 +49,7 @@ export interface IfConditionParenthesizedProps extends NodeProps {
 export class IfConditionParenthesized extends IfConditionExpression {
   readonly sassType = 'if-condition-parenthesized' as const;
   declare raws: IfConditionParenthesizedRaws;
-  declare parent: IfEntry | AnyIfConditionExpression | undefined;
+  declare parent: IfExpressionClause | AnyIfConditionExpression | undefined;
 
   /** The parenthesized condition. */
   get parenthesized(): AnyIfConditionExpression {

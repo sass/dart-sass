@@ -1,6 +1,8 @@
-## 18.6.0-dev
+## 19.0.0-dev
 
-* No user-visible changes.
+* Add a new `IfExpressionClause` type which tracks the source span for `if()`
+  expression clauses. `IfExpression` now contains a list of these instead of raw
+  pairs, named `clauses` instead of `branches`.
 
 ## 18.5.0
 

@@ -102,6 +102,7 @@ void _updateFileSpanPrototype(FileSpan span) {
       'trim': (FileSpan span) => span.trim(),
       'trimLeft': (FileSpan span) => span.trimLeft(),
       'trimRight': (FileSpan span) => span.trimRight(),
+      'initialWhitespace': (FileSpan span) => span.initialWhitespace(),
       'trailingWhitespace': (FileSpan span) => span.trailingWhitespace(),
       'initialIdentifier': (FileSpan span, [int includeLeading = 0]) =>
           span.initialIdentifier(includeLeading: includeLeading),
@@ -186,6 +187,8 @@ void _updateAstPrototypes() {
   });
   getJSClass(LegacyIfExpression(arguments, bogusSpan))
       .defineGetter('arguments', (LegacyIfExpression self) => self.arguments);
+  getJSClass(IfExpressionClause.elseClause(string, bogusSpan))
+      .defineGetter('span', (IfExpressionClause clause) => clause.span);
   getJSClass(
     InterpolatedFunctionExpression(_interpolation, arguments, bogusSpan),
   ).defineGetter(
