@@ -1480,6 +1480,129 @@ describe('a list expression', () => {
     });
   });
 
+  describe('raws', () => {
+    describe('bracketed', () => {
+      describe('empty', () => {
+        it('without whitespace', () =>
+          expect(utils.parseExpression('[]').raws).toEqual({
+            afterOpen: '',
+            beforeClose: undefined,
+            trailingComma: undefined,
+            expressions: undefined,
+          }));
+
+        it('with whitespace', () =>
+          expect(utils.parseExpression('[ ]').raws).toEqual({
+            afterOpen: ' ',
+            beforeClose: undefined,
+            trailingComma: undefined,
+            expressions: undefined,
+          }));
+      });
+
+      describe('with one element', () => {
+        describe('without a trailing comma', () => {
+          it('without whitespace', () =>
+            expect(utils.parseExpression('[a]').raws).toEqual({
+              afterOpen: '',
+              beforeClose: undefined,
+              trailingComma: false,
+              expressions: [{before: undefined, after: ''}],
+            }));
+
+          it('with whitespace', () =>
+            expect(utils.parseExpression('[ a  ]').raws).toEqual({
+              afterOpen: ' ',
+              beforeClose: undefined,
+              trailingComma: false,
+              expressions: [{before: undefined, after: '  '}],
+            }));
+        });
+
+        describe('with a trailing comma', () => {
+          it('without whitespace', () =>
+            expect(utils.parseExpression('[ a/**/,  ]').raws).toEqual({
+              afterOpen: ' ',
+              beforeClose: '  ',
+              trailingComma: true,
+              expressions: [{before: undefined, after: '/**/'}],
+            }));
+
+          it('with whitespace', () =>
+            expect(utils.parseExpression('[a,]').raws).toEqual({
+              afterOpen: '',
+              beforeClose: '',
+              trailingComma: true,
+              expressions: [{before: undefined, after: ''}],
+            }));
+        });
+      });
+
+      describe('with two elements', () => {
+        it('space-separated', () =>
+          expect(utils.parseExpression('[ a/**/b  ]').raws).toEqual({
+            afterOpen: ' ',
+            beforeClose: undefined,
+            trailingComma: undefined,
+            expressions: [
+              {before: undefined, after: '/**/'},
+              {before: undefined, after: '  '},
+            ],
+          }));
+
+        it('slash-separated', () =>
+          expect(
+            utils.parseExpression(
+              '[ a /* before slash */ / /* after slash */ b  ]',
+            ).raws,
+          ).toEqual({
+            afterOpen: ' ',
+            beforeClose: undefined,
+            trailingComma: undefined,
+            expressions: [
+              {before: undefined, after: ' /* before slash */ '},
+              {before: ' /* after slash */ ', after: '  '},
+            ],
+          }));
+
+        describe('comma-separated', () => {
+          it('without a trailing comma', () =>
+            expect(
+              utils.parseExpression(
+                '[ a /* before comma */ , /* after comma */ b  ]',
+              ).raws,
+            ).toEqual({
+              afterOpen: ' ',
+              beforeClose: undefined,
+              trailingComma: false,
+              expressions: [
+                {before: undefined, after: ' /* before comma */ '},
+                {before: ' /* after comma */ ', after: '  '},
+              ],
+            }));
+
+          it('with a trailing comma', () =>
+            expect(
+              utils.parseExpression(
+                '[ a /* before comma */ , /* after comma */ b /* before trailing */ ,  ]',
+              ).raws,
+            ).toEqual({
+              afterOpen: ' ',
+              beforeClose: '  ',
+              trailingComma: false,
+              expressions: [
+                {before: undefined, after: ' /* before comma */ '},
+                {
+                  before: ' /* after comma */ ',
+                  after: ' /* before trailing */ ',
+                },
+              ],
+            }));
+        });
+      });
+    });
+  });
+
   it('toJSON', () =>
     expect(utils.parseExpression('[foo, bar]')).toMatchSnapshot());
 });

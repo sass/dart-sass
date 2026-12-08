@@ -5,6 +5,7 @@
 import * as postcss from 'postcss';
 
 import {Container} from '../container';
+import {LazyRaws} from '../lazy-raws';
 import {LazySource} from '../lazy-source';
 import {NodeProps} from '../node';
 import type * as sassInternal from '../sass-internal';
@@ -150,6 +151,7 @@ export class ListExpression
     super(defaults);
     if (inner) {
       this.source = new LazySource(inner);
+      this.raws = new LazyListExpressionRaws(inner);
       this.nodes = [];
       for (const expression of inner.contents) {
         this.append(convertExpression(expression));
@@ -390,5 +392,97 @@ export class ListExpression
   /** @hidden */
   get nonStatementChildren(): ReadonlyArray<AnyExpression> {
     return this.nodes;
+  }
+}
+
+class LazyListExpressionRaws
+  extends LazyRaws<sassInternal.ListExpression>
+  implements ListExpressionRaws
+{
+  declare afterOpen?: string;
+  declare beforeClose?: string;
+  declare trailingComma?: boolean;
+  declare expressions?: Array<{before?: string; after?: string} | undefined>;
+
+  constructor(inner: sassInternal.ListExpression) {
+    super(inner, ['afterOpen', 'beforeClose', 'trailingComma', 'expressions']);
+  }
+
+  protected _computeRaws(): void {
+    const bracketsOrParens =
+      this._node.hasBrackets || this._node.contents.length === 0;
+    const couldHaveComma =
+      this._node.contents.length > 0 &&
+      (this._node.separator.separator === ',' ||
+        !this._node.separator.separator);
+    this._setRawDefault('afterOpen', () => {
+      if (!bracketsOrParens) return undefined;
+      const first = this._node.contents[0];
+      return (
+        first
+          ? this._node.span.slice(1).before(first.span)
+          : this._node.span.slice(1, -1)
+      ).text;
+    });
+
+    const last = this._node.contents.at(-1)?.span;
+    // [a , ]  (a , )  [a ]  (a )  [ ]        ( )
+    //   ^^^     ^^      ^    ><   undefined  undefined
+    const afterWithComma = last
+      ? (bracketsOrParens
+          ? this._node.span.slice(0, -1)
+          : this._node.span
+        ).after(last)
+      : undefined;
+
+    let comma: sassInternal.FileSpan | undefined;
+    if (couldHaveComma) {
+      if (bracketsOrParens) {
+        // [a , ]  (a , )  [a ]  [ ]        ( )
+        //    ^^      ^^     ><  undefined  undefined
+        const trimmed = afterWithComma?.trimLeft();
+        if (trimmed && trimmed.length > 0) comma = trimmed.slice(0, 1);
+      } else if (afterWithComma?.text.at(-1) === ',') {
+        comma = afterWithComma.slice(-1);
+      }
+    }
+    this._setRawDefault('trailingComma', () =>
+      couldHaveComma ? !!comma : undefined,
+    );
+
+    this._setRawDefault('beforeClose', () => {
+      if (!bracketsOrParens || !comma) return undefined;
+      return this._node.span.after(comma).slice(0, -1).text;
+    });
+
+    this._setRawDefault('expressions', () => {
+      if (this._node.contents.length === 0) return undefined;
+
+      let lastSeparator: sassInternal.FileSpan | undefined;
+      const visibleSeparator =
+        this._node.separator.separator === ',' ||
+        this._node.separator.separator === '/';
+      const result: Array<{before?: string; after?: string}> = [];
+      for (let i = 0; i < this._node.contents.length; i++) {
+        const element = this._node.contents[i]!;
+        const next = this._node.contents[i + 1];
+        const before = lastSeparator?.between(element.span);
+
+        let after: sassInternal.FileSpan;
+        if (next) {
+          // [a , b]  [a b]
+          //   ^^^      ^
+          const afterWithSeparator = element.span.between(next.span);
+          after = visibleSeparator
+            ? afterWithSeparator.initialWhitespace()
+            : afterWithSeparator;
+        } else {
+          after = comma ? afterWithComma!.initialWhitespace() : afterWithComma!;
+        }
+
+        result.push({before: before?.text, after: after.text});
+      }
+      return result;
+    });
   }
 }

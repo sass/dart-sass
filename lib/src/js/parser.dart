@@ -111,8 +111,8 @@ void _updateFileSpanPrototype(FileSpan span) {
       'before': (FileSpan span, FileSpan other) => span.before(other),
       'after': (FileSpan span, FileSpan other) => span.after(other),
       'between': (FileSpan span, FileSpan other) => span.between(other),
-      'subspan': (FileSpan span, int start, [int? end]) =>
-          span.subspan(start, end),
+      'slice': (FileSpan span, int start, [int? end]) =>
+          span.slice(start, end),
     })
     ..defineGetter('length', (FileSpan span) => span.length);
 }

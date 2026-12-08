@@ -48,7 +48,7 @@ final class IncludeRule(
   @override
   FileSpan get nameSpan {
     var startSpan = span.text.startsWith('+')
-        ? span.subspan(1).trimLeft()
+        ? span.slice(1).trimLeft()
         : span.withoutInitialAtRule();
     if (namespace != null) startSpan = startSpan.withoutNamespace();
     return startSpan.initialIdentifier();
@@ -58,7 +58,7 @@ final class IncludeRule(
   FileSpan? get namespaceSpan {
     if (namespace == null) return null;
     var startSpan = span.text.startsWith('+')
-        ? span.subspan(1).trimLeft()
+        ? span.slice(1).trimLeft()
         : span.withoutInitialAtRule();
     return startSpan.initialIdentifier();
   }

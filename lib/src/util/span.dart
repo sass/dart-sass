@@ -19,6 +19,14 @@ import 'lazy_file_span.dart';
 final bogusSpan = SourceFile.decoded([]).span(0);
 
 extension SpanExtensions on FileSpan {
+  /// Like [FileSpan.subspan], but negative indices count from the end of the
+  /// span.
+  FileSpan slice(int start, [int? end]) {
+    if (start < 0) start = length + start;
+    if (end != null && end < 0) end = length + end;
+    return subspan(start, end);
+  }
+
   /// Returns this span with all whitespace and comments trimmed from both
   /// sides.
   ///
@@ -33,7 +41,7 @@ extension SpanExtensions on FileSpan {
   FileSpan trimLeft() => LazyFileSpan(() => _trimLeft());
 
   /// Returns this span with all leading whitespace and comments trimmed.
-  FileSpan _trimLeft() => subspan(Parser.indexAfterWhitespaceAndComments(text));
+  FileSpan _trimLeft() => slice(Parser.indexAfterWhitespaceAndComments(text));
 
   /// Returns this span with all trailing whitespace and comments trimmed.
   ///
@@ -43,15 +51,15 @@ extension SpanExtensions on FileSpan {
 
   /// Returns this span with all trailing whitespace and comments trimmed.
   FileSpan _trimRight() =>
-      subspan(0, StylesheetParser.lastIndexOfWhitespaceAndComments(text));
+      slice(0, StylesheetParser.lastIndexOfWhitespaceAndComments(text));
 
   /// Returns a span covering the trailing whitespace and comments in this span.
   FileSpan initialWhitespace() =>
-      subspan(0, Parser.indexAfterWhitespaceAndComments(text));
+      slice(0, Parser.indexAfterWhitespaceAndComments(text));
 
   /// Returns a span covering the trailing whitespace and comments in this span.
   FileSpan trailingWhitespace() =>
-      subspan(StylesheetParser.lastIndexOfWhitespaceAndComments(text));
+      slice(StylesheetParser.lastIndexOfWhitespaceAndComments(text));
 
   /// Returns the span of the identifier at the start of this span.
   ///
@@ -64,18 +72,18 @@ extension SpanExtensions on FileSpan {
       scanner.readChar();
     }
     _scanIdentifier(scanner);
-    return subspan(0, scanner.position);
+    return slice(0, scanner.position);
   }
 
   /// Returns a subspan excluding the identifier at the start of this span.
   FileSpan withoutInitialIdentifier() {
     var scanner = StringScanner(text);
     _scanIdentifier(scanner);
-    return subspan(scanner.position);
+    return slice(scanner.position);
   }
 
   /// Returns a subspan excluding a namespace and `.` at the start of this span.
-  FileSpan withoutNamespace() => withoutInitialIdentifier().subspan(1);
+  FileSpan withoutNamespace() => withoutInitialIdentifier().slice(1);
 
   /// Returns the span of the quoted text at the start of this span.
   ///
@@ -88,7 +96,7 @@ extension SpanExtensions on FileSpan {
       if (next == quote) break;
       if (next == $backslash) scanner.readChar();
     }
-    return subspan(0, scanner.position);
+    return slice(0, scanner.position);
   }
 
   /// Returns a subspan excluding an initial at-rule and any whitespace after
@@ -97,7 +105,7 @@ extension SpanExtensions on FileSpan {
     var scanner = StringScanner(text);
     scanner.expectChar($at);
     _scanIdentifier(scanner);
-    return subspan(scanner.position).trimLeft();
+    return slice(scanner.position).trimLeft();
   }
 
   /// Returns a span covering the text after this span and before [other].

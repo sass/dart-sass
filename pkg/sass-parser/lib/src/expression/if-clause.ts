@@ -127,7 +127,9 @@ export class IfExpressionClause extends Node {
     }
     super(defaults);
     if (inner) {
-      this.condition = inner.condition ? convertIfConditionExpression(inner.condition) : 'else';
+      this.condition = inner.condition
+        ? convertIfConditionExpression(inner.condition)
+        : 'else';
       this.value = convertExpression(inner.value);
       this.raws = new LazyIfExpressionClauseRaws(inner, parent!, previous);
     }
@@ -199,7 +201,9 @@ class LazyIfExpressionClauseRaws
   }
 
   protected _computeRaws(): void {
-    const elseSpan = this._node.condition ? undefined : this._node.span.initialIdentifier();
+    const elseSpan = this._node.condition
+      ? undefined
+      : this._node.span.initialIdentifier();
     this._setRawDefault('else', () => elseSpan?.text);
 
     this._setRawDefault('before', () => {
@@ -209,14 +213,14 @@ class LazyIfExpressionClauseRaws
         const between = this._previous.span.between(this._node.span).trimLeft();
         // if(a: b ; c: d)
         //          ^
-        return between.subspan(1).text;
+        return between.slice(1).text;
       } else {
         // if( a: b )
         //   ^^^^^^^^
         const parens = this._parent.span.withoutInitialIdentifier();
         // if( a: b )
         //    ^^^^^^
-        const inParens = parens.subspan(1, parens.length - 1);
+        const inParens = parens.slice(1, -1);
         // if( a: b )
         //    ^
         return inParens.before(this._node.span).text;
@@ -234,7 +238,8 @@ class LazyIfExpressionClauseRaws
 
     this._setRawDefault(
       'after',
-      () => this._parent.span.after(this._node.value.span).initialWhitespace().text,
+      () =>
+        this._parent.span.after(this._node.value.span).initialWhitespace().text,
     );
   }
 

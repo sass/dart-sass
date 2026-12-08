@@ -28,7 +28,7 @@ export interface FileSpan extends sass.SourceSpan {
   before(span: FileSpan): FileSpan;
   after(span: FileSpan): FileSpan;
   between(span: FileSpan): FileSpan;
-  subspan(start: number, end?: number): FileSpan;
+  slice(start: number, end?: number): FileSpan;
 }
 
 export interface SourceFile {

@@ -5,7 +5,7 @@
 // DO NOT EDIT. This file was generated from async_evaluate.dart.
 // See tool/grind/synchronize.dart for details.
 //
-// Checksum: eec9cfa23aba88bf8d0bfd21a5d8d697c769c35a
+// Checksum: f462a8ef4da5bfb5f48edfbb74418bdc6c0a48ba
 //
 // ignore_for_file: unused_import
 
@@ -54,6 +54,7 @@ import '../util/character.dart';
 import '../util/map.dart';
 import '../util/multi_span.dart';
 import '../util/nullable.dart';
+import '../util/span.dart';
 import '../value.dart';
 import 'expression_to_calc.dart';
 import 'interface/css.dart';
@@ -3549,7 +3550,7 @@ final class _EvaluateVisitor({
         // add special case error handling to help clarify the issue.
         throw _exception(
           '"+" and "-" must be surrounded by whitespace in calculations.',
-          currentNode.span.subspan(0, 1),
+          currentNode.span.slice(0, 1),
         );
       } else {
         throw _exception(
