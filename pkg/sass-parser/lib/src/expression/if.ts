@@ -370,7 +370,7 @@ class LazyIfExpressionRaws
     const parens = this._node.span.withoutInitialIdentifier();
     // if( a: b ; )    if( a: b )
     //    ^^^^^^^^        ^^^^^^
-    const inParens = parens.subspan(1, parens.length - 1);
+    const inParens = parens.slice(1, -1);
     // if( a: b ; )    if( a: b )
     //           ^             ^
     const beforeClose = inParens.trailingWhitespace();

@@ -178,7 +178,7 @@ class LazyBinaryOperationExpressionRaws
     //    ^
     this._setRawDefault(
       'afterOperator',
-      () => trimmed.subspan(this._node.operator.operator.length).text,
+      () => trimmed.slice(this._node.operator.operator.length).text,
     );
   }
 }

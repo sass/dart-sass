@@ -43,6 +43,7 @@ import '../utils.dart';
 import '../util/character.dart';
 import '../util/map.dart';
 import '../util/nullable.dart';
+import '../util/span.dart';
 import '../value.dart';
 import 'interface/css.dart';
 import 'interface/expression.dart';
@@ -3725,7 +3726,7 @@ final class _EvaluateVisitor({
         // add special case error handling to help clarify the issue.
         throw _exception(
           '"+" and "-" must be surrounded by whitespace in calculations.',
-          currentNode.span.subspan(0, 1),
+          currentNode.span.slice(0, 1),
         );
       } else {
         throw _exception(

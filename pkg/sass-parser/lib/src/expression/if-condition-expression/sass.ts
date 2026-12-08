@@ -129,7 +129,7 @@ class LazyIfConditionSassRaws
     const parens = this._node.span.withoutInitialIdentifier();
     // sass( a )
     //      ^^^
-    const inParens = parens.subspan(1, parens.length - 1);
+    const inParens = parens.slice(1, -1);
     // sass( a )
     //       ^
     const trimmed = inParens.trim();

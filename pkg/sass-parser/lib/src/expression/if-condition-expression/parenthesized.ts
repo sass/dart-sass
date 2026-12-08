@@ -131,7 +131,7 @@ class LazyIfConditionParenthesizedRaws
   protected _computeRaws(): void {
     // ( a )
     //  ^^^
-    const inParens = this._node.span.subspan(1, this._node.span.length - 1);
+    const inParens = this._node.span.slice(1, -1);
     // ( a )
     //   ^
     const trimmed = inParens.trim();
