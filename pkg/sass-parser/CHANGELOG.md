@@ -2,6 +2,10 @@
 
 * `/` is now parsed as slash-separated lists rather than division in SassScript.
 
+## 0.5.7
+
+* Compute raws for parsed `Root` nodes.
+
 ## 0.5.6
 
 * No user-visible changes.
