@@ -6,6 +6,10 @@
 
 * All parse methods now canonicalize their `url` parameters.
 
+## 18.6.0
+
+* No user-visible changes.
+
 ## 18.5.0
 
 * Add top-level `colorByName` and `namesByColor` maps between CSS color names

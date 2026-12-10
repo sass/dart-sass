@@ -17,6 +17,10 @@ import '../util/number.dart';
 import '../utils.dart';
 import '../value.dart';
 
+/// A regular expression matching the beginning of a proprietary Microsoft
+/// filter declaration.
+final _microsoftFilterStart = RegExp(r'^[a-zA-Z]+\s*=');
+
 /// If a special number string is detected in these color spaces, even if they
 /// were using the one-argument function syntax, we convert it to the three- or
 /// four- argument comma-separated syntax for broader browser compatibility.
@@ -93,6 +97,65 @@ final global = UnmodifiableListView([
 
       return _grayscale(arguments[0]);
     }
+  }),
+
+  BuiltInCallable.overloadedFunction("alpha", {
+    r"$color": (arguments) {
+      switch (arguments[0]) {
+        // Support the proprietary Microsoft alpha() function.
+        case SassString(hasQuotes: false, :var text)
+            when text.contains(_microsoftFilterStart):
+          return _functionString("alpha", arguments);
+        case SassColor(isLegacy: false):
+          throw SassScriptException(
+            "alpha() is only supported for legacy colors. Please use "
+            "color.channel() instead.",
+          );
+        case var argument:
+          warnForDeprecation(
+            "alpha() is deprecated. Suggestion:\n"
+            "\n"
+            'color.channel(\$color, "alpha")\n'
+            "\n"
+            "More info: https://sass-lang.com/d/color-opacity",
+            .colorOpacity,
+          );
+          return SassNumber(argument.assertColor("color").alpha);
+      }
+    },
+    r"$args...": (arguments) {
+      var argList = arguments[0].asList;
+      if (argList.isNotEmpty &&
+          argList.every(
+            (argument) =>
+                argument is SassString &&
+                !argument.hasQuotes &&
+                argument.text.contains(_microsoftFilterStart),
+          )) {
+        // Support the proprietary Microsoft alpha() function.
+        return _functionString("alpha", arguments);
+      }
+
+      assert(argList.length != 1);
+      if (argList.isEmpty) {
+        throw SassScriptException("Missing argument \$color.");
+      } else {
+        throw SassScriptException(
+          "Only 1 argument allowed, but ${argList.length} were passed.",
+        );
+      }
+    },
+  }),
+
+  _function("opacity", r"$color", (arguments) {
+    if (arguments[0] is SassNumber || arguments[0].isSpecialNumber) {
+      // Use the native CSS `opacity` filter function.
+      return _functionString("opacity", arguments);
+    }
+
+    warnForGlobalBuiltIn('color', 'opacity');
+    var color = arguments[0].assertColor("color");
+    return SassNumber(color.alpha);
   }),
 
   // ### Color Spaces
@@ -220,8 +283,39 @@ final module = BuiltInModule(
     _removedColorFunction("transparentize", "alpha", negative: true),
     _removedColorFunction("fade-out", "alpha", negative: true),
 
-    _removedChannelFunction("alpha", null),
-    _removedChannelFunction("opacity", null),
+    BuiltInCallable.function("alpha", r"$color", (arguments) {
+      switch (arguments[0]) {
+        case SassColor(isLegacy: false):
+          throw SassScriptException(
+            "color.alpha() is only supported for legacy colors. Please use "
+            "color.channel() instead.",
+          );
+        case var argument:
+          warnForDeprecation(
+            "color.alpha() is deprecated. Suggestion:\n"
+            "\n"
+            'color.channel(\$color, "alpha")\n'
+            "\n"
+            "More info: https://sass-lang.com/d/color-opacity",
+            .colorOpacity,
+          );
+          return SassNumber(argument.assertColor("color").alpha);
+      }
+    }),
+
+    _function("opacity", r"$color", (arguments) {
+      warnForDeprecation(
+        "color.opacity() is deprecated. Suggestion:\n"
+        "\n"
+        'color.channel(\$color, "alpha")\n'
+        "\n"
+        "More info: https://sass-lang.com/d/color-opacity",
+        .colorOpacity,
+      );
+
+      var color = arguments[0].assertColor("color");
+      return SassNumber(color.alpha);
+    }),
 
     // ### Color Spaces
     _function(
