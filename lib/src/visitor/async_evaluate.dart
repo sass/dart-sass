@@ -922,8 +922,6 @@ final class _EvaluateVisitor({
         );
       }
 
-      // TODO: Is this exception span necessary?
-
       // Always consider built-in stylesheets to be "already loaded", since they
       // never require additional execution to load and never produce CSS.
       return await _addExceptionSpanAsync(
@@ -975,7 +973,6 @@ final class _EvaluateVisitor({
         _inDependency = oldInDependency;
       }
 
-      // TODO: Is this exception span necessary?
       return await _addExceptionSpanAsync(
         nodeWithSpan,
         () => callback(module, firstLoad),

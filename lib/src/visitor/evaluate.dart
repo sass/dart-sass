@@ -5,7 +5,7 @@
 // DO NOT EDIT. This file was generated from async_evaluate.dart.
 // See tool/grind/synchronize.dart for details.
 //
-// Checksum: f9722dc50b4275521446f807566ffb8f8b9a03dd
+// Checksum: a2e8221cbf5facd5ed224f3686fce9d8a0b1bd9d
 //
 // ignore_for_file: unused_import
 
@@ -919,8 +919,6 @@ final class _EvaluateVisitor({
         );
       }
 
-      // TODO: Is this exception span necessary?
-
       // Always consider built-in stylesheets to be "already loaded", since they
       // never require additional execution to load and never produce CSS.
       return _addExceptionSpan(
@@ -972,7 +970,6 @@ final class _EvaluateVisitor({
         _inDependency = oldInDependency;
       }
 
-      // TODO: Is this exception span necessary?
       return _addExceptionSpan(
         nodeWithSpan,
         () => callback(module, firstLoad),
