@@ -41,7 +41,7 @@
 * **Breaking change:** Calls to vendor prefixed `-...-progid:...()` functions
   are no longer supported. These were never supported by any browser.
 
-* **Brekaing change:** `meta.feature-exists()` has been removed. See [the Sass
+* **Breaking change:** `meta.feature-exists()` has been removed. See [the Sass
   website](https://sass-lang.com/d/feature-exists) for details.
 
 * **Breaking change:** The current working directory is no longer ever
@@ -64,7 +64,7 @@
   `.foo + ~ a`, are now syntax errors.
 
 * **Breaking change:** It's now an error for a selector at the root of the
-  document or in a psuedo selector to have a leading combinator, such as
+  document or in a pseudo selector to have a leading combinator, such as
   `+ .foo`. These are still allowed in nested selectors and in `:has()`.
 
 * **Breaking change:** It's now an error for selectors with trailing
@@ -94,6 +94,27 @@
 * **Breaking change:** The JavaScript API no longer provides access to its
   members through a default import in ESM. Users must `import * as sass from
   'sass'` rather than `import sass from 'sass'`.
+
+#### `SassColor`
+
+* **Breaking change:** Remove the `SassColor.red`, `.green`, `.blue`, `.hue`,
+  `.saturation`, `.lightness`, `.whiteness`, and `.blackness` parameters. Use
+  the `SassColor.channel()` method instead.
+
+* **Breaking change:** A `null` `alpha` argument for `new SassColor()` for a
+  legacy color space is now interpreted as a missing channel rather than a fully
+  opaque color. Use `undefined` to pass the default value for any channel or `1`
+  to explicitly make the color opaque.
+
+* **Breaking change:** Calling `SassColor.change()` for a legacy color with a
+  `null` value now marks that channel as missing rather than using its previous
+  value. Use `undefined` to retain the previous value.
+
+* **Breaking change:** Calling `SassColor.change()` with a channel name not in
+  the color's current color space is now an error for all colors. Previously,
+  legacy colors would automatically convert between the RGB, HSL, and HWB color
+  spaces. You can pass the `space` parameter to explicitly convert to a new
+  space.
 
 ### Dart API
 
@@ -162,29 +183,6 @@
 
 * **Breaking change:** The `syntax` parameter to `ImporterResult()` is now
   `required` and non-nullable.
-
-### JavaScript API
-
-#### `SassColor`
-
-* **Breaking change:** Remove the `SassColor.red`, `.green`, `.blue`, `.hue`,
-  `.saturation`, `.lightness`, `.whiteness`, and `.blackness` parameters. Use
-  the `SassColor.channel()` method instead.
-
-* **Breaking change:** A `null` `alpha` argument for `new SassColor()` for a
-  legacy color space is now interpreted as a missing channel rather than a fully
-  opaque color. Use `undefined` to pass the default value for any channel or `1`
-  to explicitly make the color opaque.
-
-* **Breaking change:** Calling `SassColor.change()` for a legacy color with a
-  `null` value now marks that channel as missing rather than using its previous
-  value. Use `undefined` to retain the previous value.
-
-* **Breaking change:** Calling `SassColor.change()` with a channel name not in
-  the color's current color space is now an error for all colors. Previously,
-  legacy colors would automatically convert between the RGB, HSL, and HWB color
-  spaces. You can pass the `space` parameter to explicitly convert to a new
-  space.
 
 ## 1.109.0
 
