@@ -112,6 +112,7 @@ final global = UnmodifiableListView([
             "color.channel() instead.",
           );
         case var argument:
+          warnForGlobalBuiltIn('color', 'alpha');
           warnForDeprecation(
             "alpha() is deprecated. Suggestion:\n"
             "\n"
@@ -154,6 +155,15 @@ final global = UnmodifiableListView([
     }
 
     warnForGlobalBuiltIn('color', 'opacity');
+    warnForDeprecation(
+      "color.opacity() is deprecated. Suggestion:\n"
+      "\n"
+      'color.channel(\$color, "alpha")\n'
+      "\n"
+      "More info: https://sass-lang.com/d/color-opacity",
+      .colorOpacity,
+    );
+
     var color = arguments[0].assertColor("color");
     return SassNumber(color.alpha);
   }),

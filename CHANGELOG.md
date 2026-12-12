@@ -58,6 +58,9 @@
   there are no browser compatibility concerns in that context. This fixes
   several related extension bugs in this context.
 
+* The global `alpha()` and `opacity()` functions now both emit both the
+  `global-builtin` and `color-opacity` deprecations.
+
 ### Bogus Combinators
 
 * **Breaking change:** Selectors with more than one combinator in a row, such as
