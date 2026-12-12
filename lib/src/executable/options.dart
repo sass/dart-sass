@@ -5,6 +5,7 @@
 import 'package:args/args.dart';
 import 'package:charcode/charcode.dart';
 import 'package:collection/collection.dart';
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:pub_semver/pub_semver.dart';
 import 'package:term_glyph/term_glyph.dart' as term_glyph;
@@ -18,6 +19,7 @@ import '../util/character.dart';
 ///
 /// The constructor and any members may throw [UsageException]s indicating that
 /// invalid arguments were passed.
+@internal
 final class ExecutableOptions._(
   /// The parsed options passed by the user to the executable.
   final ArgResults _options,
@@ -247,7 +249,7 @@ final class ExecutableOptions._(
   bool get verbose => _options['verbose'] as bool;
 
   /// The logger to use to emit messages from Sass.
-  Logger get logger => quiet ? .quiet : Logger.stderr(color: color);
+  Logger get logger => quiet ? .quiet : .stderr(color: color);
 
   /// The style to use for the generated CSS.
   OutputStyle get style =>
@@ -641,7 +643,8 @@ final class ExecutableOptions._(
 }
 
 /// An exception indicating that invalid arguments were passed.
-class UsageException(
+@internal
+final class UsageException(
   /// The message explaining the specific error.
   final String message,
 ) implements Exception;

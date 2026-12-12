@@ -142,7 +142,7 @@ double? conversionFactor(String unit1, String unit2) {
 ///
 /// {@category Value}
 @sealed
-abstract class SassNumber.protected(
+abstract base class SassNumber.protected(
   final double _value,
 
   /// The representation of this number as two slash-separated numbers, if it
@@ -232,14 +232,14 @@ abstract class SassNumber.protected(
       case (var numerators?, null || []):
         return ComplexSassNumber(
           valueDouble,
-          List.unmodifiableOf(numerators),
+          List.unmodifiable(numerators),
           const [],
         );
       case (null || [], var denominators?):
         return ComplexSassNumber(
           valueDouble,
           const [],
-          List.unmodifiableOf(denominators),
+          List.unmodifiable(denominators),
         );
     }
 
@@ -266,8 +266,8 @@ abstract class SassNumber.protected(
       ([var unit], []) => SingleUnitSassNumber(valueDouble, unit),
       _ => ComplexSassNumber(
         valueDouble,
-        List.unmodifiableOf(numerators),
-        List.unmodifiableOf(denominators),
+        List.unmodifiable(numerators),
+        List.unmodifiable(denominators),
       ),
     };
   }
@@ -285,20 +285,6 @@ abstract class SassNumber.protected(
   /// @nodoc
   @protected
   SassNumber withValue(num value);
-
-  /// Returns a copy of `this` without [asSlash] set.
-  ///
-  /// @nodoc
-  @override
-  @internal
-  SassNumber withoutSlash() => asSlash == null ? this : withValue(value);
-
-  /// Returns a copy of `this` with [asSlash] set to a pair containing
-  /// [numerator] and [denominator].
-  ///
-  /// @nodoc
-  @internal
-  SassNumber withSlash(SassNumber numerator, SassNumber denominator);
 
   @override
   SassNumber assertNumber([String? name]) => this;
@@ -989,23 +975,5 @@ abstract class SassNumber.protected(
   double canonicalMultiplierForUnit(String unit) {
     var innerMap = _conversions[unit];
     return innerMap == null ? 1 : 1 / innerMap.values.first;
-  }
-
-  /// Returns a suggested Sass snippet for converting a variable named [name]
-  /// (without `%`) containing this number into a number with the same value and
-  /// the given [unit].
-  ///
-  /// If [unit] is null, this forces the number to be unitless.
-  ///
-  /// This is used for deprecation warnings when restricting which units are
-  /// allowed for a given function.
-  @internal
-  String unitSuggestion(String name, [String? unit]) {
-    var result =
-        "\$$name"
-        "${denominatorUnits.map((unit) => " * 1$unit").join()}"
-        "${numeratorUnits.map((unit) => " / 1$unit").join()}"
-        "${unit == null ? "" : " * 1$unit"}";
-    return numeratorUnits.isEmpty ? result : "calc($result)";
   }
 }

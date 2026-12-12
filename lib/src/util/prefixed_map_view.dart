@@ -4,9 +4,12 @@
 
 import 'dart:collection';
 
+import 'package:meta/meta.dart';
+
 /// An unmodifiable view of a map with string keys that allows keys to be
 /// accessed with an additional prefix.
-class PrefixedMapView<V>(
+@internal
+final class PrefixedMapView<V>(
   /// The wrapped map.
   final Map<String, V> _map,
 
@@ -37,12 +40,13 @@ class PrefixedMapView<V>(
 }
 
 /// The implementation of [PrefixedMapViews.keys].
-class _PrefixedKeys(
+final class _PrefixedKeys(
   /// The view whose keys are being iterated over.
   final PrefixedMapView<Object?> _view,
 ) extends IterableBase<String> {
   @override
   int get length => _view.length;
+
   @override
   Iterator<String> get iterator =>
       _view._map.keys.map((key) => "${_view._prefix}$key").iterator;

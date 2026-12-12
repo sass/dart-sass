@@ -35,14 +35,12 @@ import 'selector.dart' show selectorPseudoClasses, selectorPseudoElements;
 /// All methods that are not intended to be accessed by external callers are
 /// private, except where they have to be public for subclasses to refer to
 /// them.
-abstract class StylesheetParser(
-  super.contents, {
-  super.url,
-
+@internal
+abstract base class StylesheetParser extends Parser {
   /// Whether to parse the selectors in [StyleRules] as [InterpolatedSelector]s
   /// rather than raw [Interpolation]s.
-  final bool _parseSelectors = false,
-}) extends Parser {
+  final bool _parseSelectors;
+
   /// Whether we've consumed a rule other than `@charset`, `@forward`, or
   /// `@use`.
   var _isUseAllowed = true;
@@ -67,9 +65,6 @@ abstract class StylesheetParser(
   /// Whether the parser is currently parsing a style rule.
   var _inStyleRule = false;
 
-  /// Whether the parser is currently within a parenthesized expression.
-  var _inParentheses = false;
-
   /// Whether the parser is currently within an expression.
   @protected
   bool get inExpression => _inExpression;
@@ -92,6 +87,11 @@ abstract class StylesheetParser(
   /// The silent comment this parser encountered previously.
   @protected
   SilentComment? lastSilentComment;
+
+  new(super.contents, {super.url, this._parseSelectors = false});
+
+  new internal(super.contents, {super.url, this._parseSelectors = false})
+    : super.internal();
 
   /// Returns the index in [text] of the beginning of the final contiguous
   /// sequence of whitespace and/or comments (either loud or silent).
@@ -306,13 +306,10 @@ abstract class StylesheetParser(
       switch (identifier()) {
         case 'default':
           if (guarded) {
-            warnings.add((
-              deprecation: .duplicateVarFlags,
-              message:
-                  '!default should only be written once for each variable.\n'
-                  'This will be an error in Dart Sass 2.0.0.',
-              span: spanFrom(flagStart),
-            ));
+            error(
+              'Only one !default is allowed per declaration.',
+              spanFrom(flagStart),
+            );
           }
           guarded = true;
 
@@ -323,13 +320,10 @@ abstract class StylesheetParser(
               spanFrom(flagStart),
             );
           } else if (global) {
-            warnings.add((
-              deprecation: .duplicateVarFlags,
-              message:
-                  '!global should only be written once for each variable.\n'
-                  'This will be an error in Dart Sass 2.0.0.',
-              span: spanFrom(flagStart),
-            ));
+            error(
+              'Only one !global is allowed per declaration.',
+              spanFrom(flagStart),
+            );
           }
           global = true;
 
@@ -769,8 +763,6 @@ abstract class StylesheetParser(
         return mediaRule(start);
       case "mixin":
         return _mixinRule(start);
-      case "-moz-document":
-        return mozDocumentRule(start, name);
       case "return":
         return _disallowedAtRule(start);
       case "supports":
@@ -1020,23 +1012,13 @@ abstract class StylesheetParser(
     }
 
     if (switch (name) {
-      "expression" || "url" || "and" || "or" || "not" => true,
-      _ => unvendor(name) == "element",
+      "and" || "or" || "not" => true,
+      _ => switch (name.toLowerCase()) {
+        "expression" || "url" => true,
+        var name => unvendor(name) == "element",
+      },
     }) {
       error("Invalid function name.", spanFrom(beforeName));
-    } else if (switch (name.toLowerCase()) {
-      "expression" || "url" => true,
-      var name => unvendor(name) == "element",
-    }) {
-      warnings.add((
-        deprecation: .functionName,
-        message:
-            "Custom functions with this name are deprecated and will be "
-            "removed in a future\n"
-            "release. Please choose a different name.\n"
-            "More info: https://sass-lang.com/d/function-name",
-        span: spanFrom(beforeName),
-      ));
     }
 
     whitespace(consumeNewlines: true);
@@ -1552,98 +1534,6 @@ abstract class StylesheetParser(
     });
   }
 
-  /// Consumes a `@moz-document` rule.
-  ///
-  /// Gecko's `@-moz-document` diverges from [the specification][] allows the
-  /// `url-prefix` and `domain` functions to omit quotation marks, contrary to
-  /// the standard.
-  ///
-  /// [the specification]: http://www.w3.org/TR/css3-conditional/
-  @protected
-  AtRule mozDocumentRule(LineScannerState start, Interpolation name) {
-    whitespace(consumeNewlines: false);
-    var valueStart = scanner.state;
-    var buffer = InterpolationBuffer();
-    var needsDeprecationWarning = false;
-    while (true) {
-      if (scanner.peekChar() == $hash) {
-        var (expression, span) = singleInterpolation();
-        buffer.add(expression, span);
-        needsDeprecationWarning = true;
-      } else {
-        var identifierStart = scanner.state;
-        var identifier = this.identifier();
-        switch (identifier) {
-          case "url" || "url-prefix" || "domain":
-            if (_tryUrlContents(
-                  identifierStart,
-                  name: Interpolation.plain(
-                    identifier,
-                    scanner.spanFrom(identifierStart),
-                  ),
-                )
-                case var contents?) {
-              buffer.addInterpolation(contents);
-            } else {
-              scanner.expectChar($lparen);
-              whitespace(consumeNewlines: false);
-              var argument = interpolatedStringToken();
-              scanner.expectChar($rparen);
-
-              buffer
-                ..write(identifier)
-                ..writeCharCode($lparen)
-                ..addInterpolation(argument)
-                ..writeCharCode($rparen);
-            }
-
-            // A url-prefix with no argument, or with an empty string as an
-            // argument, is not (yet) deprecated.
-            var trailing = buffer.trailingString;
-            if (!trailing.endsWith("url-prefix()") &&
-                !trailing.endsWith("url-prefix('')") &&
-                !trailing.endsWith('url-prefix("")')) {
-              needsDeprecationWarning = true;
-            }
-
-          case "regexp":
-            buffer.write("regexp(");
-            scanner.expectChar($lparen);
-            buffer.addInterpolation(interpolatedStringToken());
-            scanner.expectChar($rparen);
-            buffer.writeCharCode($rparen);
-            needsDeprecationWarning = true;
-
-          default:
-            error("Invalid function name.", spanFrom(identifierStart));
-        }
-      }
-
-      whitespace(consumeNewlines: false);
-      if (!scanner.scanChar($comma)) break;
-
-      buffer.writeCharCode($comma);
-      buffer.write(rawText(() => whitespace(consumeNewlines: false)));
-    }
-
-    var value = buffer.interpolation(spanFrom(valueStart));
-    return _withChildren(_statement, start, (children, span) {
-      if (needsDeprecationWarning) {
-        warnings.add((
-          deprecation: .mozDocument,
-          message:
-              "@-moz-document is deprecated and support will be removed in "
-              "Dart Sass 2.0.0.\n"
-              "\n"
-              "For details, see https://sass-lang.com/d/moz-document.",
-          span: span,
-        ));
-      }
-
-      return AtRule(name, span, value: value, children: children);
-    });
-  }
-
   /// Consumes a `@return` rule.
   ///
   /// [start] should point before the `@`.
@@ -1733,13 +1623,10 @@ abstract class StylesheetParser(
       var variableStart = scanner.state;
       var name = variableName();
       if (name.startsWith('-')) {
-        warnings.add((
-          deprecation: .withPrivate,
-          message:
-              'Configuring private variables is deprecated.\n'
-              'This will be an error in Dart Sass 2.0.0.',
-          span: spanFrom(variableStart),
-        ));
+        error(
+          "Private variables can't be configured.",
+          spanFrom(variableStart),
+        );
       }
 
       whitespace(consumeNewlines: true);
@@ -1935,7 +1822,6 @@ abstract class StylesheetParser(
     var namedSpans = <String, FileSpan>{};
     Expression? rest;
     Expression? keywordRest;
-    var emittedRestDeprecation = false;
     while (_lookingAtExpression()) {
       var expression = expressionUntilComma(singleEquals: !mixin);
       whitespace(consumeNewlines: true);
@@ -1949,19 +1835,15 @@ abstract class StylesheetParser(
         named[expression.name] = value;
         namedSpans[expression.name] = expression.span.expand(value.span);
 
-        if (rest != null && !emittedRestDeprecation) {
-          emittedRestDeprecation = true;
-          warnings.add((
-            deprecation: .misplacedRest,
-            message:
-                'Named arguments must come before rest arguments.\n'
-                'This will be an error in Dart Sass 2.0.0.',
-            span: MultiSpan(
+        if (rest != null) {
+          error(
+            'Named arguments must come before rest arguments.',
+            MultiSpan(
               spanFromPosition(expression.span.start.offset),
               'named argument',
               {rest.span: 'rest argument'},
             ),
-          ));
+          );
         }
       } else if (scanner.scanChar($dot)) {
         scanner.expectChar($dot);
@@ -1982,17 +1864,13 @@ abstract class StylesheetParser(
       } else {
         positional.add(expression);
 
-        if (rest != null && !emittedRestDeprecation) {
-          emittedRestDeprecation = true;
-          warnings.add((
-            deprecation: .misplacedRest,
-            message:
-                'Positional arguments must come before rest arguments.\n'
-                'This will be an error in Dart Sass 2.0.0.',
-            span: MultiSpan(expression.span, 'positional argument', {
+        if (rest != null) {
+          error(
+            'Positional arguments must come before rest arguments.',
+            MultiSpan(expression.span, 'positional argument', {
               rest.span: 'rest argument',
             }),
-          ));
+          );
         }
       }
 
@@ -2063,7 +1941,6 @@ abstract class StylesheetParser(
 
     var start = scanner.state;
     var wasInExpression = _inExpression;
-    var wasInParentheses = _inParentheses;
     _inExpression = true;
 
     // We use the convention below of referring to nullable variables that are
@@ -2073,6 +1950,8 @@ abstract class StylesheetParser(
     // local nullability.
 
     List<Expression>? commaExpressions_;
+
+    List<Expression>? slashExpressions_;
 
     List<Expression>? spaceExpressions_;
 
@@ -2086,10 +1965,6 @@ abstract class StylesheetParser(
     // of `operators_[n]`.
     List<Expression>? operands_;
 
-    /// Whether the single expression parsed so far may be interpreted as
-    /// slash-separated numbers.
-    var allowSlash = true;
-
     /// The leftmost expression that's been fully-parsed. This can be null in
     /// special cases where the expression begins with a sub-expression but has
     /// a later character that indicates that the outer expression isn't done,
@@ -2098,18 +1973,6 @@ abstract class StylesheetParser(
     ///     foo, bar
     ///         ^
     Expression? singleExpression_ = _singleExpression();
-
-    // Resets the scanner state to the state it was at at the beginning of the
-    // expression, except for [_inParentheses].
-    void resetState() {
-      commaExpressions_ = null;
-      spaceExpressions_ = null;
-      operators_ = null;
-      operands_ = null;
-      scanner.state = start;
-      allowSlash = true;
-      singleExpression_ = _singleExpression();
-    }
 
     void resolveOneOperation() {
       var operator = operators_!.removeLast();
@@ -2125,45 +1988,32 @@ abstract class StylesheetParser(
         );
       }
 
-      if (allowSlash &&
-          !_inParentheses &&
-          operator == .dividedBy &&
-          _isSlashOperand(left) &&
-          _isSlashOperand(right)) {
-        singleExpression_ = BinaryOperationExpression.slash(left, right);
-      } else {
-        singleExpression_ = BinaryOperationExpression(operator, left, right);
-        allowSlash = false;
+      singleExpression_ = BinaryOperationExpression(operator, left, right);
 
-        if (operator case .plus || .minus) {
-          if (scanner.string.substring(
-                    right.span.start.offset - 1,
-                    right.span.start.offset,
-                  ) ==
-                  operator.operator &&
-              scanner.string.codeUnitAt(left.span.end.offset).isWhitespace) {
-            warnings.add((
-              deprecation: .strictUnary,
-              message:
-                  "This operation is parsed as:\n"
-                  "\n"
-                  "    $left ${operator.operator} $right\n"
-                  "\n"
-                  "but you may have intended it to mean:\n"
-                  "\n"
-                  "    $left (${operator.operator}$right)\n"
-                  "\n"
-                  "Add a space after ${operator.operator} to clarify that it's "
-                  "meant to be a binary operation, or wrap\n"
-                  "it in parentheses to make it a unary operation. This will be "
-                  "an error in future\n"
-                  "versions of Sass.\n"
-                  "\n"
-                  "More info and automated migrator: "
-                  "https://sass-lang.com/d/strict-unary",
-              span: singleExpression_!.span,
-            ));
-          }
+      if (operator case .plus || .minus) {
+        if (scanner.string.substring(
+                  right.span.start.offset - 1,
+                  right.span.start.offset,
+                ) ==
+                operator.operator &&
+            scanner.string.codeUnitAt(left.span.end.offset).isWhitespace) {
+          error(
+            "This operation could either be parsed as:\n"
+            "\n"
+            "    $left ${operator.operator} $right\n"
+            "\n"
+            "or:\n"
+            "\n"
+            "    $left (${operator.operator}$right)\n"
+            "\n"
+            "Add a space after ${operator.operator} to make it a binary "
+            "operation or wrap it in parentheses to\n"
+            "make it a unary operation.\n"
+            "\n"
+            "More info and automated migrator: "
+            "https://sass-lang.com/d/strict-unary",
+            singleExpression_!.span,
+          );
         }
       }
     }
@@ -2178,25 +2028,12 @@ abstract class StylesheetParser(
 
     void addSingleExpression(Expression expression) {
       if (singleExpression_ != null) {
-        // If we discover we're parsing a list whose first element is a division
-        // operation, and we're in parentheses, reparse outside of a paren
-        // context. This ensures that `(1/2 1)` doesn't perform division on its
-        // first element.
-        if (_inParentheses) {
-          _inParentheses = false;
-          if (allowSlash) {
-            resetState();
-            return;
-          }
-        }
-
         var spaceExpressions = spaceExpressions_ ??= [];
         resolveOperations();
 
         // [singleExpression_] was non-null before, and [resolveOperations]
         // can't make it null, it can only change it.
         spaceExpressions.add(singleExpression_!);
-        allowSlash = true;
       }
 
       singleExpression_ = expression;
@@ -2209,16 +2046,13 @@ abstract class StylesheetParser(
           // evaluation time.
           operator != .plus &&
           operator != .minus &&
-          operator != .times &&
-          operator != .dividedBy) {
+          operator != .times) {
         scanner.error(
           "Operators aren't allowed in plain CSS.",
           position: scanner.position - operator.operator.length,
           length: operator.operator.length,
         );
       }
-
-      allowSlash = allowSlash && operator == .dividedBy;
 
       var operators = operators_ ??= [];
       var operands = operands_ ??= [];
@@ -2256,10 +2090,14 @@ abstract class StylesheetParser(
       resolveOperations();
 
       var spaceExpressions = spaceExpressions_;
-      if (spaceExpressions == null) return;
+
+      // This allows a list of the form `X,` but forbids a list of the form
+      // `X/`.
+      if (spaceExpressions == null && slashExpressions_ == null) return;
 
       var singleExpression = singleExpression_;
       if (singleExpression == null) scanner.error("Expected expression.");
+      if (spaceExpressions == null) return;
 
       spaceExpressions.add(singleExpression);
       singleExpression_ = ListExpression(
@@ -2268,6 +2106,24 @@ abstract class StylesheetParser(
         spaceExpressions.first.span.expand(singleExpression.span),
       );
       spaceExpressions_ = null;
+    }
+
+    void resolveSlashExpressions() {
+      resolveSpaceExpressions();
+
+      var slashExpressions = slashExpressions_;
+      if (slashExpressions == null) return;
+
+      var singleExpression = singleExpression_;
+      if (singleExpression == null) scanner.error("Expected expression.");
+
+      slashExpressions.add(singleExpression);
+      singleExpression_ = ListExpression(
+        slashExpressions,
+        .slash,
+        slashExpressions.first.span.expand(singleExpression.span),
+      );
+      slashExpressions_ = null;
     }
 
     loop:
@@ -2355,13 +2211,6 @@ abstract class StylesheetParser(
             addOperator(.minus);
           }
 
-        case ($slash, false) when singleExpression_ == null:
-          addSingleExpression(_unaryOperation());
-
-        case ($slash, false):
-          scanner.readChar();
-          addOperator(.dividedBy);
-
         case ($percent, false):
           scanner.readChar();
           addOperator(.modulo);
@@ -2404,30 +2253,40 @@ abstract class StylesheetParser(
         ):
           addSingleExpression(identifierLike());
 
-        case ($comma, false):
-          // If we discover we're parsing a list whose first element is a
-          // division operation, and we're in parentheses, reparse outside of a
-          // paren context. This ensures that `(1/2, 1)` doesn't perform division
-          // on its first element.
-          if (_inParentheses) {
-            _inParentheses = false;
-            if (allowSlash) {
-              resetState();
-              break;
-            }
+        case ($slash, false) when singleExpression_ == null:
+          if (slashExpressions_ case var slashExpressions?) {
+            slashExpressions.add(
+              StringExpression.plain(' ', scanner.location.pointSpan()),
+            );
+            scanner.readChar();
+          } else {
+            addSingleExpression(_unaryOperation());
           }
 
+        case ($slash, false):
+          var slashExpressions = slashExpressions_ ??= [];
+
+          resolveSpaceExpressions();
+
+          // [resolveSpaceExpressions] can modify [singleExpression_], but it
+          // can't set it to null`. We know it's not null here because of the
+          // previous `$slash when singleExpression_ == null` case.
+          slashExpressions.add(singleExpression_!);
+
+          scanner.readChar();
+          singleExpression_ = null;
+
+        case ($comma, false):
           var commaExpressions = commaExpressions_ ??= [];
 
           if (singleExpression_ == null) scanner.error("Expected expression.");
-          resolveSpaceExpressions();
+          resolveSlashExpressions();
 
-          // [resolveSpaceExpressions can modify [singleExpression_], but it
+          // [resolveSlashExpressions] can modify [singleExpression_], but it
           // can't set it to null`.
           commaExpressions.add(singleExpression_!);
 
           scanner.readChar();
-          allowSlash = true;
           singleExpression_ = null;
 
         case _:
@@ -2435,14 +2294,13 @@ abstract class StylesheetParser(
       }
     }
 
-    if (bracketList) scanner.expectChar($rbracket);
-
     // TODO(dart-lang/sdk#52756): Use patterns to null-check these values.
     var commaExpressions = commaExpressions_;
+    var slashExpressions = slashExpressions_;
     var spaceExpressions = spaceExpressions_;
     if (commaExpressions != null) {
-      resolveSpaceExpressions();
-      _inParentheses = wasInParentheses;
+      resolveSlashExpressions();
+      if (bracketList) scanner.expectChar($rbracket);
       var singleExpression = singleExpression_;
       if (singleExpression != null) commaExpressions.add(singleExpression);
       _inExpression = wasInExpression;
@@ -2452,8 +2310,19 @@ abstract class StylesheetParser(
         spanFrom(beforeBracket ?? start),
         brackets: bracketList,
       );
+    } else if (bracketList && slashExpressions != null) {
+      resolveSpaceExpressions();
+      scanner.expectChar($rbracket);
+      _inExpression = wasInExpression;
+      return ListExpression(
+        slashExpressions..add(singleExpression_!),
+        .slash,
+        scanner.spanFrom(beforeBracket!),
+        brackets: true,
+      );
     } else if (bracketList && spaceExpressions != null) {
       resolveOperations();
+      scanner.expectChar($rbracket);
       _inExpression = wasInExpression;
       return ListExpression(
         spaceExpressions..add(singleExpression_!),
@@ -2462,8 +2331,9 @@ abstract class StylesheetParser(
         brackets: true,
       );
     } else {
-      resolveSpaceExpressions();
+      resolveSlashExpressions();
       if (bracketList) {
+        scanner.expectChar($rbracket);
         singleExpression_ = ListExpression(
           [singleExpression_!],
           .undecided,
@@ -2488,13 +2358,6 @@ abstract class StylesheetParser(
       until: () => scanner.peekChar() == $comma,
     );
   }
-
-  /// Whether [expression] is allowed as an operand of a `/` expression that
-  /// produces a potentially slash-separated number.
-  bool _isSlashOperand(Expression expression) =>
-      expression is NumberExpression ||
-      expression is FunctionExpression ||
-      (expression is BinaryOperationExpression && expression.allowsSlash);
 
   /// Consumes an expression that doesn't contain any top-level whitespace.
   Expression _singleExpression() => switch (peekCharOrEscape()) {
@@ -2538,44 +2401,38 @@ abstract class StylesheetParser(
   /// Consumes a parenthesized expression.
   @protected
   Expression parentheses() {
-    var wasInParentheses = _inParentheses;
-    _inParentheses = true;
-    try {
-      var start = scanner.state;
-      scanner.expectChar($lparen);
-      whitespace(consumeNewlines: true);
-      var inside = scanner.state;
-      if (!_lookingAtExpression()) {
-        scanner.expectChar($rparen);
-        return ListExpression([], .undecided, spanFrom(start));
-      }
-
-      var first = expressionUntilComma();
-      if (scanner.scanChar($colon)) {
-        whitespace(consumeNewlines: true);
-        return _map(first, start);
-      }
-
-      if (!scanner.scanChar($comma)) {
-        scanner.expectChar($rparen);
-        return ParenthesizedExpression(first, spanFrom(start));
-      }
-      whitespace(consumeNewlines: true);
-
-      var expressions = [first];
-      while (true) {
-        if (!_lookingAtExpression()) break;
-        expressions.add(expressionUntilComma());
-        if (!scanner.scanChar($comma)) break;
-        whitespace(consumeNewlines: true);
-      }
-
-      var list = ListExpression(expressions, .comma, spanFrom(inside));
+    var start = scanner.state;
+    scanner.expectChar($lparen);
+    whitespace(consumeNewlines: true);
+    var inside = scanner.state;
+    if (!_lookingAtExpression()) {
       scanner.expectChar($rparen);
-      return ParenthesizedExpression(list, spanFrom(start));
-    } finally {
-      _inParentheses = wasInParentheses;
+      return ListExpression([], .undecided, spanFrom(start));
     }
+
+    var first = expressionUntilComma();
+    if (scanner.scanChar($colon)) {
+      whitespace(consumeNewlines: true);
+      return _map(first, start);
+    }
+
+    if (!scanner.scanChar($comma)) {
+      scanner.expectChar($rparen);
+      return ParenthesizedExpression(first, scanner.spanFrom(start));
+    }
+    whitespace(consumeNewlines: true);
+
+    var expressions = [first];
+    while (true) {
+      if (!_lookingAtExpression()) break;
+      expressions.add(expressionUntilComma());
+      if (!scanner.scanChar($comma)) break;
+      whitespace(consumeNewlines: true);
+    }
+
+    var list = ListExpression(expressions, .comma, scanner.spanFrom(inside));
+    scanner.expectChar($rparen);
+    return ParenthesizedExpression(list, scanner.spanFrom(start));
   }
 
   /// Consumes a map expression.
@@ -3079,10 +2936,11 @@ abstract class StylesheetParser(
         }
 
         if (colorsByName[lower] case var color?) {
-          color = SassColor.rgbInternal(
-            color.red,
-            color.green,
-            color.blue,
+          assert(color.space == .rgb);
+          color = .rgbInternal(
+            color.channel0,
+            color.channel1,
+            color.channel2,
             color.alpha,
             SpanColorFormat(identifier.span),
           );
@@ -3429,59 +3287,6 @@ abstract class StylesheetParser(
       var normalized = unvendor(name);
       var vendored = normalized != name;
       switch (normalized) {
-        case "expression" when vendored && scanner.scanChar($lparen):
-          buffer = InterpolationBuffer()
-            ..write(name)
-            ..writeCharCode($lparen);
-
-          var beforeArg = scanner.state;
-          var invalidSassScript = false;
-          var nonCssSassScript = false;
-          try {
-            whitespace(consumeNewlines: true);
-            if (!scanner.scanChar($rparen)) {
-              var argument = _expression();
-              scanner.expectChar($rparen);
-              nonCssSassScript = !argument.isPlainCss(allowInterpolation: true);
-            }
-          } on StringScannerException {
-            invalidSassScript = true;
-          }
-          scanner.state = beforeArg;
-
-          var value = _interpolatedDeclarationValue(
-            expression: true,
-            allowEmpty: true,
-          );
-          buffer.addInterpolation(value);
-          scanner.expectChar($rparen);
-          buffer.writeCharCode($rparen);
-
-          if (invalidSassScript || nonCssSassScript) {
-            var suggestion = StringExpression(
-              value,
-              quotes: true,
-            ).asInterpolation();
-            var whatWillHappen = invalidSassScript
-                ? "no longer be valid syntax"
-                : "be parsed as SassScript";
-            warnings.add((
-              deprecation: .functionName,
-              message:
-                  "Vendor-prefixed $normalized() functions will no longer have "
-                  "special parsing in a future release of Dart Sass. Once that "
-                  "happens, this argument will $whatWillHappen. To preserve "
-                  "current behavior:\n"
-                  "\n"
-                  "$name(#{$suggestion})\n"
-                  "\n"
-                  "More info: https://sass-lang.com/d/function-name",
-              span: spanFrom(start),
-            ));
-          }
-
-          return StringExpression(buffer.interpolation(spanFrom(start)));
-
         case "calc" when vendored && scanner.scanChar($lparen):
         case "expression" when !vendored && scanner.scanChar($lparen):
         case "element" when scanner.scanChar($lparen):
@@ -3489,7 +3294,7 @@ abstract class StylesheetParser(
             ..write(name)
             ..writeCharCode($lparen);
 
-        case "progid" when scanner.scanChar($colon):
+        case "progid" when !vendored && scanner.scanChar($colon):
           buffer = InterpolationBuffer()
             ..write(name)
             ..writeCharCode($colon);
@@ -3507,32 +3312,11 @@ abstract class StylesheetParser(
           scanner.expectChar($rparen);
           buffer.writeCharCode($rparen);
 
-          if (vendored) {
-            var suggestion = StringExpression(
-              buffer.interpolation(spanFrom(start)),
-              quotes: true,
-            ).asInterpolation();
-            warnings.add((
-              deprecation: .functionName,
-              message:
-                  "Vendor-prefixed progid:...() functions will no longer be "
-                  "supported in a future release of Dart Sass. To preserve "
-                  "current behavior:\n"
-                  "\n"
-                  "#{$suggestion}\n"
-                  "\n"
-                  "More info: https://sass-lang.com/d/function-name",
-              span: spanFrom(start),
-            ));
-          }
-
           return StringExpression(buffer.interpolation(spanFrom(start)));
 
-        case "url":
-          return _tryUrlContents(
-            start,
-            vendored: vendored,
-          ).andThen((contents) => StringExpression(contents));
+        case "url" when !vendored:
+          return _tryUrlContents(start)
+              .andThen((contents) => StringExpression(contents));
 
         case _:
           return null;
@@ -3557,24 +3341,12 @@ abstract class StylesheetParser(
   Interpolation? _tryUrlContents(
     LineScannerState start, {
     Interpolation? name,
-    bool vendored = false,
   }) {
     // NOTE: this logic is largely duplicated in Parser.tryUrl. Most changes
     // here should be mirrored there.
 
     var beginningOfContents = scanner.state;
     if (!scanner.scanChar($lparen)) return null;
-
-    var invalidSassScript = false;
-    if (vendored) {
-      var beforeArg = scanner.state;
-      try {
-        _expression();
-      } on StringScannerException {
-        invalidSassScript = true;
-      }
-      scanner.state = beforeArg;
-    }
 
     whitespaceWithoutComments(consumeNewlines: true);
 
@@ -3610,27 +3382,6 @@ abstract class StylesheetParser(
           if (scanner.peekChar() != $rparen) break loop;
         case $rparen:
           buffer.writeCharCode(scanner.readChar());
-
-          if (vendored && invalidSassScript) {
-            var suggestion = StringExpression(
-              buffer.interpolation(spanFrom(start)),
-              quotes: true,
-            ).asInterpolation();
-            warnings.add((
-              deprecation: .functionName,
-              message:
-                  "Vendor-prefixed url() functions will no longer have "
-                  "special parsing in a future release of Dart Sass. Once "
-                  "that happens, this argument will be parsed as SassScript. "
-                  "To preserve current behavior:\n"
-                  "\n"
-                  "$name(#{$suggestion})\n"
-                  "\n"
-                  "More info: https://sass-lang.com/d/function-name",
-              span: spanFrom(start),
-            ));
-          }
-
           return buffer.interpolation(spanFrom(start));
         case _:
           break loop;
@@ -4855,13 +4606,11 @@ abstract class StylesheetParser(
     // a slower backtracking case.
     Expression name;
     var nameStart = scanner.state;
-    var wasInParentheses = _inParentheses;
     try {
       name = _expression(consumeNewlines: true);
       scanner.expectChar($colon);
     } on FormatException catch (_) {
       scanner.state = nameStart;
-      _inParentheses = wasInParentheses;
 
       var identifier = interpolatedIdentifier();
       if (_trySupportsOperation(identifier, nameStart) case var operation?) {

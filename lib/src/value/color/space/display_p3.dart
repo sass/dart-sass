@@ -33,7 +33,7 @@ final class const DisplayP3ColorSpace() extends ColorSpace {
     double? blue,
     double? alpha,
   ) => dest == .displayP3Linear
-      ? SassColor.forSpaceInternal(
+      ? .forSpaceInternal(
           dest,
           red.andThen(toLinear),
           green.andThen(toLinear),

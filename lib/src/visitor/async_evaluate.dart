@@ -33,21 +33,17 @@ import '../extend/extension.dart';
 import '../functions.dart';
 import '../functions/meta.dart' as meta;
 import '../importer.dart';
-import '../importer/legacy_node.dart';
 import '../interpolation_map.dart';
 import '../logger.dart';
 import '../module.dart';
 import '../module/built_in.dart';
 import '../parse/keyframe_selector.dart';
 import '../parse/parser.dart';
-import '../syntax.dart';
 import '../utils.dart';
 import '../util/character.dart';
 import '../util/map.dart';
-import '../util/multi_span.dart';
 import '../util/nullable.dart';
 import '../value.dart';
-import 'expression_to_calc.dart';
 import 'interface/css.dart';
 import 'interface/expression.dart';
 import 'interface/if_condition_expression.dart';
@@ -62,8 +58,7 @@ typedef _ScopeCallback = Future<void> Function(
 
 /// Converts [stylesheet] to a plain CSS tree.
 ///
-/// If [importCache] (or, on Node.js, [nodeImporter]) is passed, it's used to
-/// resolve imports in the Sass files.
+/// If [importCache] is passed, it's used to resolve imports in the Sass files.
 ///
 /// If [importer] is passed, it's used to resolve relative imports in
 /// [stylesheet] relative to `stylesheet.span.sourceUrl`.
@@ -84,7 +79,6 @@ typedef _ScopeCallback = Future<void> Function(
 Future<EvaluateResult> evaluateAsync(
   Stylesheet stylesheet, {
   AsyncImportCache? importCache,
-  NodeImporter? nodeImporter,
   AsyncImporter? importer,
   Iterable<AsyncCallable>? functions,
   Logger? logger,
@@ -92,7 +86,6 @@ Future<EvaluateResult> evaluateAsync(
   bool sourceMap = false,
 }) => _EvaluateVisitor(
   importCache: importCache,
-  nodeImporter: nodeImporter,
   functions: functions,
   logger: logger,
   quietDeps: quietDeps,
@@ -134,9 +127,6 @@ final class AsyncEvaluator({
 final class _EvaluateVisitor({
   AsyncImportCache? importCache,
 
-  /// The Node Sass-compatible importer to use when loading new Sass files when
-  /// compiled to Node.js.
-  final NodeImporter? _nodeImporter,
   Iterable<AsyncCallable>? functions,
   Logger? logger,
 
@@ -151,8 +141,7 @@ final class _EvaluateVisitor({
     IfConditionExpressionVisitor<Future<Object /* String | bool */>>,
     CssVisitor<Future<void>> {
   /// The import cache used to import other stylesheets.
-  final AsyncImportCache? _importCache =
-      importCache ?? (_nodeImporter == null ? AsyncImportCache.none() : null);
+  final AsyncImportCache _importCache = importCache ?? AsyncImportCache.none();
 
   /// Built-in functions that are globally-accessible, even under the new module
   /// system.
@@ -189,7 +178,7 @@ final class _EvaluateVisitor({
   final Object _compileContext = Object();
 
   /// The current lexical environment.
-  AsyncEnvironment _environment;
+  AsyncEnvironment _environment = AsyncEnvironment();
 
   /// The style rule that defines the current parent selector, if any.
   ///
@@ -231,6 +220,9 @@ final class _EvaluateVisitor({
   ///
   /// This is used to produce warnings for importers.
   FileSpan? _importSpan;
+
+  /// Whether we're currently executing a mixin.
+  var _inMixin = false;
 
   /// Whether we're currently executing a function.
   var _inFunction = false;
@@ -277,9 +269,6 @@ final class _EvaluateVisitor({
   /// [AstNode.span] if the span isn't required, since some nodes need to do
   /// real work to manufacture a source span.
   final _stack = <(String, AstNode)>[];
-
-  /// Whether we're running in Node Sass-compatibility mode.
-  bool get _asNodeSass => _nodeImporter != null;
 
   // ## Module-Specific Fields
 
@@ -339,6 +328,13 @@ final class _EvaluateVisitor({
   /// If this is empty, that indicates that the current module is not configured.
   var _configuration = const Configuration.empty();
 
+  /// A cache mapping slash-separated list expressions to the binary operation
+  /// expressions they're rewritten as when executing calculations.
+  ///
+  /// These are only cached in function and mixin contexts, where the same
+  /// calculations are likely to be evaluated multiple times.
+  final _calcSlashListCache = HashMap<ListExpression, Expression>.identity();
+
   /// Returns whether the current position in the output stylesheet uses plain
   /// CSS nesting.
   ///
@@ -362,7 +358,7 @@ final class _EvaluateVisitor({
   /// Creates a new visitor.
   ///
   /// Most arguments are the same as those to [evaluateAsync].
-  this : _environment = AsyncEnvironment() {
+  this {
     var metaFunctions = [
       // These functions are defined in the context of the evaluator because
       // they need access to the [_environment] or other local state.
@@ -520,6 +516,7 @@ final class _EvaluateVisitor({
                   () =>
                       _environment.getFunction(normalizedName) ??
                       _builtInFunctions[normalizedName],
+                  label: "function call",
                 )
               : module.functions[normalizedName];
           if (callable == null) throw "Function not found: $name";
@@ -545,6 +542,7 @@ final class _EvaluateVisitor({
           _ => _addExceptionSpan(
             _callableNode!,
             () => _environment.getMixin(normalizedName),
+            label: "mixin include",
           ),
         };
         if (callable == null) throw "Mixin not found: $name";
@@ -595,30 +593,6 @@ final class _EvaluateVisitor({
                   callableNode.span,
                 ),
         );
-
-        if (function is SassString) {
-          warnForDeprecation(
-            "Passing a string to call() is deprecated and will be illegal in "
-            "Dart Sass 2.0.0.\n"
-            "\n"
-            "Recommendation: call(get-function($function))",
-            .callString,
-          );
-
-          var callableNode = _callableNode!;
-          return switch (function.text.resolveCssEscapesIfCanonical()) {
-            var name? => await FunctionExpression(
-              name,
-              invocation,
-              callableNode.span,
-            ).accept(this),
-            _ => _runFunctionCallable(
-              invocation,
-              PlainCssCallable(function.text),
-              callableNode,
-            ),
-          };
-        }
 
         var callable = function
             .assertFunction("function")
@@ -813,9 +787,7 @@ final class _EvaluateVisitor({
         () async {
           if (node.span.sourceUrl case var url?) {
             _activeModules[url] = null;
-            if (!(_asNodeSass && url.toString() == 'stdin')) {
-              _loadedUrls.add(url);
-            }
+            _loadedUrls.add(url);
           }
 
           var module = await _addExceptionTrace(() => _execute(importer, node));
@@ -1026,7 +998,6 @@ final class _EvaluateVisitor({
     if (withMap != null) {
       var values = <String, ConfiguredValue>{};
       var span = callableNode.span;
-      var privateDeprecation = false;
       withMap.forEach((variable, value) {
         var string = variable.assertString("with key");
         var originalName = string.text;
@@ -1040,13 +1011,9 @@ final class _EvaluateVisitor({
               "module.";
         } else if (values.containsKey(name)) {
           throw "The variable \$$originalName was configured twice.";
-        } else if (name.startsWith("-") && !privateDeprecation) {
-          privateDeprecation = true;
-          warnForDeprecation(
-            "Configuring private variables (such as \$$originalName) is "
-            "deprecated.\n"
-            "This will be an error in Dart Sass 2.0.0.",
-            .withPrivate,
+        } else if (name.startsWith("-")) {
+          throw SassScriptException(
+            "Private variable \$$name can't be configured.",
           );
         }
 
@@ -1215,6 +1182,7 @@ final class _EvaluateVisitor({
   /// that they don't modify [root] or its dependencies.
   CssStylesheet _combineCss(Module root, {bool clone = false}) {
     if (!root.upstream.any((module) => module.transitivelyContainsCss)) {
+      root.extensionStore.trimModernSelectors();
       var selectors = root.extensionStore.simpleSelectors;
       if (root.extensionStore
               .extensionsWhereTarget((target) => !selectors.contains(target))
@@ -1310,6 +1278,7 @@ final class _EvaluateVisitor({
         module.extensionStore.addExtensions,
       );
       if (module.extensionStore.isEmpty) continue;
+      module.extensionStore.trimModernSelectors();
 
       for (var upstream in module.upstream) {
         if (upstream.url case var url?) {
@@ -1640,7 +1609,7 @@ final class _EvaluateVisitor({
     var setVariables = switch (node.variables) {
       [var variable] => (Value value) => _environment.setLocalVariable(
         variable,
-        _withoutSlash(value, nodeWithSpan),
+        value,
         nodeWithSpan,
       ),
       var variables => (Value value) => _setMultipleVariables(
@@ -1670,11 +1639,7 @@ final class _EvaluateVisitor({
     var list = value.asList;
     var minLength = math.min(variables.length, list.length);
     for (var i = 0; i < minLength; i++) {
-      _environment.setLocalVariable(
-        variables[i],
-        _withoutSlash(list[i], nodeWithSpan),
-        nodeWithSpan,
-      );
+      _environment.setLocalVariable(variables[i], list[i], nodeWithSpan);
     }
     for (var i = minLength; i < variables.length; i++) {
       _environment.setLocalVariable(variables[i], sassNull, nodeWithSpan);
@@ -1700,17 +1665,13 @@ final class _EvaluateVisitor({
     }
 
     for (var complex in styleRule.originalSelector.components) {
-      if (!complex.isBogus) continue;
-      _warn(
-        'The selector "${complex.toString().trim()}" is invalid CSS and '
-        '${complex.isUseless ? "can't" : "shouldn't"} be an extender.\n'
-        'This will be an error in Dart Sass 2.0.0.\n'
-        '\n'
-        'More info: https://sass-lang.com/d/bogus-combinators',
-        MultiSpan(complex.span, 'invalid selector', {
-          node.span: '@extend rule',
-        }),
-        .bogusCombinators,
+      if (complex.isStandAlone) continue;
+      throw MultiSpanSassRuntimeException(
+        "This selector is invalid CSS and can't be an extender.",
+        complex.span,
+        'invalid selector',
+        {node.span: '@extend rule'},
+        _stackTrace(complex.span),
       );
     }
 
@@ -1953,10 +1914,7 @@ final class _EvaluateVisitor({
 
       var variableNodeWithSpan = _expressionNode(variable.expression);
       newValues[variable.name] = ConfiguredValue.explicit(
-        _withoutSlash(
-          await variable.expression.accept(this),
-          variableNodeWithSpan,
-        ),
+        await variable.expression.accept(this),
         variable.span,
         variableNodeWithSpan,
       );
@@ -2206,7 +2164,7 @@ final class _EvaluateVisitor({
       assert(_importSpan == null);
       _importSpan = span;
 
-      if (_importCache case var importCache?) {
+      if (_importCache case var importCache) {
         baseUrl ??= _stylesheet.span.sourceUrl;
         if (await importCache.canonicalize(
               Uri.parse(url),
@@ -2215,14 +2173,6 @@ final class _EvaluateVisitor({
               forImport: forImport,
             )
             case (var importer, var canonicalUrl, :var originalUrl)) {
-          if (canonicalUrl.scheme == '') {
-            _logger.warnForDeprecation(
-              .relativeCanonical,
-              "Importer $importer canonicalized $url to $canonicalUrl.\n"
-              "Relative canonical URLs are deprecated and will eventually be "
-              "disallowed.",
-            );
-          }
           // Make sure we record the canonical URL as "loaded" even if the
           // actual load fails, because watchers should watch it to see if it
           // changes in a way that allows the load to succeed.
@@ -2237,18 +2187,6 @@ final class _EvaluateVisitor({
               case var stylesheet?) {
             return (stylesheet, importer: importer, isDependency: isDependency);
           }
-        }
-      }
-
-      if (_nodeImporter != null) {
-        if (await _importLikeNode(
-              url,
-              baseUrl ?? _stylesheet.span.sourceUrl,
-              forImport,
-            )
-            case var result?) {
-          result.$1.span.sourceUrl.andThen(_loadedUrls.add);
-          return result;
         }
       }
 
@@ -2268,37 +2206,6 @@ final class _EvaluateVisitor({
     } finally {
       _importSpan = null;
     }
-  }
-
-  /// Imports a stylesheet using [_nodeImporter].
-  ///
-  /// Returns the [Stylesheet], or `null` if the import failed.
-  Future<_LoadedStylesheet?> _importLikeNode(
-    String originalUrl,
-    Uri? previous,
-    bool forImport,
-  ) async {
-    var result = _nodeImporter!.loadRelative(originalUrl, previous, forImport);
-
-    bool isDependency;
-    if (result != null) {
-      isDependency = _inDependency;
-    } else {
-      result = await _nodeImporter.loadAsync(originalUrl, previous, forImport);
-      if (result == null) return null;
-      isDependency = true;
-    }
-
-    var (contents, url) = result;
-    return (
-      Stylesheet.parse(
-        contents,
-        url.startsWith('file') ? Syntax.forPath(url) : .scss,
-        url: url,
-      ),
-      importer: null,
-      isDependency: isDependency,
-    );
   }
 
   /// Adds a CSS import for [import].
@@ -2405,6 +2312,7 @@ final class _EvaluateVisitor({
     var mixin = _addExceptionSpan(
       node,
       () => _environment.getMixin(node.name, namespace: node.namespace),
+      label: "mixin include",
     );
     if (node.originalName.startsWith('--') &&
         mixin is UserDefinedCallable &&
@@ -2430,13 +2338,18 @@ final class _EvaluateVisitor({
       () => node.spanWithoutContent,
     );
 
-    await _applyMixin(
-      mixin,
-      contentCallable,
-      node.arguments,
-      node,
-      nodeWithSpanWithoutContent,
-    );
+    _inMixin = true;
+    try {
+      await _applyMixin(
+        mixin,
+        contentCallable,
+        node.arguments,
+        node,
+        nodeWithSpanWithoutContent,
+      );
+    } finally {
+      _inMixin = false;
+    }
 
     return null;
   }
@@ -2587,7 +2500,7 @@ final class _EvaluateVisitor({
 
   @override
   Future<Value> visitReturnRule(ReturnRule node) async =>
-      _withoutSlash(await node.expression.accept(this), node.expression);
+      await node.expression.accept(this);
 
   @override
   Future<Value?> visitSilentComment(SilentComment node) async => null;
@@ -2623,7 +2536,7 @@ final class _EvaluateVisitor({
         interpolationMap: selectorMap,
       ).parse();
       var rule = ModifiableCssKeyframeBlock(
-        CssValue(List.unmodifiableOf(parsedSelector), node.selector!.span),
+        CssValue(List.unmodifiable(parsedSelector), node.selector!.span),
         node.span,
       );
       await _withParent(
@@ -2654,11 +2567,11 @@ final class _EvaluateVisitor({
     if (merge) {
       if (_stylesheet.plainCss) {
         for (var complex in parsedSelector.components) {
-          if (complex.leadingCombinators case [var first, ...]
+          if (complex.leadingCombinator case var combinator?
               when _stylesheet.plainCss) {
             throw _exception(
               "Top-level leading combinators aren't allowed in plain CSS.",
-              first.span,
+              combinator.span,
             );
           }
         }
@@ -2694,7 +2607,7 @@ final class _EvaluateVisitor({
     );
     _atRootExcludingStyleRule = oldAtRootExcludingStyleRule;
 
-    _warnForBogusCombinators(rule);
+    _checkBogusCombinators(rule);
 
     if (_styleRule == null && _parent.children.isNotEmpty) {
       var lastChild = _parent.children.last;
@@ -2704,53 +2617,35 @@ final class _EvaluateVisitor({
     return null;
   }
 
-  /// Emits deprecation warnings for any bogus combinators in [rule].
-  void _warnForBogusCombinators(CssStyleRule rule) {
-    if (!rule.isInvisibleOtherThanBogusCombinators) {
-      for (var complex in rule.selector.components) {
-        if (!complex.isBogus) continue;
+  /// Throw errors for any bogus combinators in [rule].
+  void _checkBogusCombinators(CssStyleRule rule) {
+    if (rule.isInvisible) return;
 
-        if (complex.isUseless) {
-          _warn(
-            'The selector "${complex.toString().trim()}" is invalid CSS. It '
-            'will be omitted from the generated CSS.\n'
-            'This will be an error in Dart Sass 2.0.0.\n'
-            '\n'
-            'More info: https://sass-lang.com/d/bogus-combinators',
-            complex.span,
-            .bogusCombinators,
-          );
-        } else if (complex.leadingCombinators.isNotEmpty) {
-          if (!_stylesheet.plainCss) {
-            _warn(
-              'The selector "${complex.toString().trim()}" is invalid CSS.\n'
-              'This will be an error in Dart Sass 2.0.0.\n'
-              '\n'
-              'More info: https://sass-lang.com/d/bogus-combinators',
-              complex.span,
-              .bogusCombinators,
-            );
-          }
-        } else {
-          var willBeOmitted = complex.isBogusOtherThanLeadingCombinator
-              ? ' It will be omitted from the generated CSS.'
-              : '';
-          var suggestion = rule.children.every((child) => child is CssComment)
-              ? '\n(try converting to a //-style comment)'
-              : '';
-          _warn(
-            'The selector "${complex.toString().trim()}" is only valid for '
-            "nesting and shouldn't\n"
-            'have children other than style rules.$willBeOmitted\n'
-            'This will be an error in Dart Sass 2.0.0.\n'
-            '\n'
-            'More info: https://sass-lang.com/d/bogus-combinators',
-            MultiSpan(complex.span, 'invalid selector', {
-              rule.children.first.span: "this is not a style rule$suggestion",
-            }),
-            .bogusCombinators,
+    for (var complex in rule.selector.components) {
+      if (complex.isStandAlone) continue;
+
+      if (complex.leadingCombinator != null) {
+        if (!_stylesheet.plainCss) {
+          var span = complex.span;
+          throw SassRuntimeException(
+            'This selector is invalid CSS.',
+            span,
+            _stackTrace(span),
           );
         }
+      } else {
+        throw MultiSpanSassRuntimeException(
+          "This selector is only valid for nesting and shouldn't have "
+              "children other than\n"
+              'style rules.',
+          complex.span,
+          'invalid selector',
+          {
+            rule.children.first.span:
+                "this is not a style rule${rule.children.every((child) => child is CssComment) ? '\n(try converting to a //-style comment)' : ''}",
+          },
+          _stackTrace(complex.span),
+        );
       }
     }
   }
@@ -2885,7 +2780,7 @@ final class _EvaluateVisitor({
               override.assignmentNode,
               global: true,
             );
-          });
+          }, label: "variable declaration");
           return null;
         }
       }
@@ -2893,33 +2788,20 @@ final class _EvaluateVisitor({
       var value = _addExceptionSpan(
         node,
         () => _environment.getVariable(node.name, namespace: node.namespace),
+        label: "variable declaration",
       );
       if (value != null && value != sassNull) return null;
     }
 
     if (node.isGlobal && !_environment.globalVariableExists(node.name)) {
-      _warn(
-        _environment.atRoot
-            ? "As of Dart Sass 2.0.0, !global assignments won't be able to "
-                  "declare new variables.\n"
-                  "\n"
-                  "Since this assignment is at the root of the stylesheet, the "
-                  "!global flag is\n"
-                  "unnecessary and can safely be removed."
-            : "As of Dart Sass 2.0.0, !global assignments won't be able to "
-                  "declare new variables.\n"
-                  "\n"
-                  "Recommendation: add `${node.originalName}: null` at the "
-                  "stylesheet root.",
+      throw SassRuntimeException(
+        '!global assignments may not declare new variables.',
         node.span,
-        .newGlobal,
+        _stackTrace(node.span),
       );
     }
 
-    var value = _withoutSlash(
-      await node.expression.accept(this),
-      node.expression,
-    );
+    var value = await node.expression.accept(this);
     _addExceptionSpan(node, () {
       _environment.setVariable(
         node.name,
@@ -2928,7 +2810,7 @@ final class _EvaluateVisitor({
         namespace: node.namespace,
         global: node.isGlobal,
       );
-    });
+    }, label: "variable declaration");
     return null;
   }
 
@@ -2940,10 +2822,7 @@ final class _EvaluateVisitor({
       for (var variable in node.configuration) {
         var variableNodeWithSpan = _expressionNode(variable.expression);
         values[variable.name] = ConfiguredValue.explicit(
-          _withoutSlash(
-            await variable.expression.accept(this),
-            variableNodeWithSpan,
-          ),
+          await variable.expression.accept(this),
           variable.span,
           variableNodeWithSpan,
         );
@@ -2962,10 +2841,7 @@ final class _EvaluateVisitor({
 
   @override
   Future<Value?> visitWarnRule(WarnRule node) async {
-    var value = await _addExceptionSpanAsync(
-      node,
-      () => node.expression.accept(this),
-    );
+    var value = await node.expression.accept(this);
     _logger.warn(
       value is SassString ? value.text : _serialize(value, node.expression),
       trace: _stackTrace(node.span),
@@ -2997,9 +2873,7 @@ final class _EvaluateVisitor({
 
   @override
   Future<Value> visitBinaryOperationExpression(BinaryOperationExpression node) {
-    if (_stylesheet.plainCss &&
-        node.operator != .singleEquals &&
-        node.operator != .dividedBy) {
+    if (_stylesheet.plainCss && node.operator != .singleEquals) {
       throw _exception(
         "Operators aren't allowed in plain CSS.",
         node.operatorSpan,
@@ -3025,68 +2899,15 @@ final class _EvaluateVisitor({
         .plus => left.plus(await node.right.accept(this)),
         .minus => left.minus(await node.right.accept(this)),
         .times => left.times(await node.right.accept(this)),
-        .dividedBy => _slash(left, await node.right.accept(this), node),
         .modulo => left.modulo(await node.right.accept(this)),
+
+        /// This can't be generated by the actual Sass parser, but it's still
+        /// supported by the AST for calculation purposes. Might as well support
+        /// it here too.
+        .dividedBy => left.dividedBy(await node.right.accept(this)),
       };
     });
   }
-
-  /// Returns the result of the SassScript `/` operation between [left] and
-  /// [right] in [node].
-  Value _slash(Value left, Value right, BinaryOperationExpression node) {
-    var result = left.dividedBy(right);
-    switch ((left, right)) {
-      case (SassNumber left, SassNumber right)
-          when node.allowsSlash &&
-              _operandAllowsSlash(node.left) &&
-              _operandAllowsSlash(node.right):
-        return (result as SassNumber).withSlash(left, right);
-
-      case (SassNumber(), SassNumber()):
-        String recommendation(Expression expression) => switch (expression) {
-          BinaryOperationExpression(
-            operator: .dividedBy,
-            :var left,
-            :var right,
-          ) =>
-            "math.div(${recommendation(left)}, ${recommendation(right)})",
-          ParenthesizedExpression() => expression.expression.toString(),
-          _ => expression.toString(),
-        };
-
-        _warn(
-          "Using / for division outside of calc() is deprecated "
-          "and will be removed in Dart Sass 2.0.0.\n"
-          "\n"
-          "Recommendation: ${recommendation(node)} or "
-          "${expressionToCalc(node)}\n"
-          "\n"
-          "More info and automated migrator: "
-          "https://sass-lang.com/d/slash-div",
-          node.span,
-          .slashDiv,
-        );
-        return result;
-
-      case _:
-        return result;
-    }
-  }
-
-  /// Returns whether [node] can be used as a component of a slash-separated
-  /// number.
-  ///
-  /// Although this logic is mostly resolved at parse-time, we can't tell
-  /// whether operands will be evaluated as calculations until evaluation-time.
-  bool _operandAllowsSlash(Expression node) =>
-      node is! FunctionExpression ||
-      (node.namespace == null &&
-          const {
-            "calc", "clamp", "hypot", "sin", "cos", "tan", "asin", "acos", //
-            "atan", "sqrt", "exp", "sign", "mod", "rem", "atan2", "pow", //
-            "log", "calc-size",
-          }.contains(node.name.toLowerCase()) &&
-          _environment.getFunction(node.name) == null);
 
   @override
   Future<Value> visitValueExpression(ValueExpression node) async => node.value;
@@ -3096,6 +2917,7 @@ final class _EvaluateVisitor({
     var result = _addExceptionSpan(
       node,
       () => _environment.getVariable(node.name, namespace: node.namespace),
+      label: "variable use",
     );
     if (result != null) return result;
     throw _exception("Undefined variable.", node.span);
@@ -3198,8 +3020,7 @@ final class _EvaluateVisitor({
   Future<Object /* String | bool */> visitIfConditionFunction(
     IfConditionFunction node,
   ) async =>
-      '${await _performInterpolation(node.name)}'
-      '(${await _performInterpolation(node.arguments)})';
+      '${await _performInterpolation(node.name)}(${await _performInterpolation(node.arguments)})';
 
   @override
   Future<Object /* String | bool */> visitIfConditionSass(
@@ -3214,7 +3035,7 @@ final class _EvaluateVisitor({
   @override
   Future<Value> visitLegacyIfExpression(LegacyIfExpression node) async {
     var (positional, named) = await _evaluateMacroArguments(node);
-    _verifyArguments(
+    _verifyParameters(
       positional.length,
       named,
       LegacyIfExpression.declaration,
@@ -3227,7 +3048,7 @@ final class _EvaluateVisitor({
     var ifFalse = positional.elementAtOrNull(2) ?? named["if-false"]!;
 
     var result = (await condition.accept(this)).isTruthy ? ifTrue : ifFalse;
-    return _withoutSlash(await result.accept(this), _expressionNode(result));
+    return await result.accept(this);
   }
 
   @override
@@ -3289,6 +3110,7 @@ final class _EvaluateVisitor({
             node,
             () =>
                 _environment.getFunction(node.name, namespace: node.namespace),
+            label: "function call",
           );
     if (function == null || node.originalName.startsWith('--')) {
       if (node.namespace != null) {
@@ -3457,8 +3279,7 @@ final class _EvaluateVisitor({
       } else if (maxArgs != null &&
           node.arguments.positional.length > maxArgs) {
         throw _exception(
-          "Only $maxArgs ${pluralize('argument', maxArgs)} allowed, but "
-          "${node.arguments.positional.length} ${pluralize('was', node.arguments.positional.length, plural: 'were')} passed.",
+          "Only $maxArgs ${pluralize('argument', maxArgs)} allowed, but ${node.arguments.positional.length} ${pluralize('was', node.arguments.positional.length, plural: 'were')} passed.",
           node.span,
         );
       }
@@ -3622,12 +3443,221 @@ final class _EvaluateVisitor({
 
         return SassString(elements.join(' '), quotes: false);
 
+      // Correctly handling slashes is complicated, because they're parsed as
+      // list separators and so have lower precedence than any mathematical
+      // operators. They *should* have higher precedence than addition or
+      // subtraction and equivalent precedence to multiplication. The spec
+      // handles this by reconstructing the AST once it's determined that it's
+      // evaluating a calculation, but we want to avoid the extra allocations so
+      // we handle it as we evaluate instead.
+      case ListExpression(
+        hasBrackets: false,
+        separator: .slash,
+        contents: var contents,
+      ):
+        var adjusted = _inFunction || _inMixin
+            ? _calcSlashListCache.putIfAbsent(
+                node,
+                () => _adjustSlashPrecedence(contents),
+              )
+            : _adjustSlashPrecedence(contents);
+        return await _visitCalculationExpression(
+          adjusted,
+          inLegacySassFunction: inLegacySassFunction,
+        );
+
       case _:
         assert(!node.isCalculationSafe);
         throw _exception(
           "This expression can't be used in a calculation.",
           node.span,
         );
+    }
+  }
+
+  /// Converts the slash-separated list of [contents] into an expression that
+  /// matches `calc()` precedence.
+  ///
+  /// This is necessary because slashes are parsed as list separators and so
+  /// have lower precedence than any mathematical operators. They *should* have
+  /// higher precedence than addition or subtraction and equivalent precedence
+  /// to multiplication.
+  Expression _adjustSlashPrecedence(List<Expression> contents) {
+    var left = contents.first;
+    for (var right in contents.skip(1)) {
+      if (right case StringExpression(
+        text: Interpolation(asPlain: " "),
+        hasQuotes: false,
+      )) {
+        throw _exception(
+          "This expression can't be used in a calculation.",
+          right.span,
+        );
+      }
+
+      left = _adjustSingleSlash(left, right);
+    }
+
+    return left;
+  }
+
+  /// Converts a single slash-separated pair of [left] and [right] expressions
+  /// into an expression that matches `calc()` precendence.
+  Expression _adjustSingleSlash(Expression left, Expression right) => switch ((
+    _splitCalculationSumTail(left),
+    _splitCalculationSumHead(right),
+  )) {
+    // Example: 1 + 2 / 3 + 4
+    (
+      //   1                  +                 2
+      (var leftRemainder, var leftOperator, var leftOperand),
+      //   3                 +                  4
+      (var rightOperand, var rightOperator, var rightRemainder),
+    ) =>
+      // (1 + (2 / 3)) + 4
+      BinaryOperationExpression(
+        rightOperator,
+        // 1 + (2 / 3)
+        BinaryOperationExpression(
+          leftOperator,
+          leftRemainder,
+          // 2 / 3
+          _adjustSingleSlash(leftOperand, rightOperand),
+        ),
+        rightRemainder,
+      ),
+    // Example: 1 + 2 / 3
+    //    1                  +                 2
+    ((var leftRemainder, var leftOperator, var leftOperand), _) =>
+      // 1 + (2 / 3)
+      BinaryOperationExpression(
+        leftOperator,
+        leftRemainder,
+        // 2 / 3
+        _adjustSingleSlash(leftOperand, right),
+      ),
+    // Example: 1 / 2 + 3
+    //       2                 +                  3
+    (_, (var rightOperand, var rightOperator, var rightRemainder)) =>
+      // (1 / 2) + 3
+      BinaryOperationExpression(
+        rightOperator,
+        // 1 / 2
+        _adjustSingleSlash(left, rightOperand),
+        rightRemainder,
+      ),
+    _ => switch (right) {
+      // Example: 1 / 2 * 3
+      BinaryOperationExpression(
+        operator: .times,
+        left: var rightOperand, // 2
+        right: var rightRemainder, // 3
+      ) =>
+        // (1 / 2) * 3
+        BinaryOperationExpression(
+          .times,
+          // 1 / 2
+          _adjustSingleSlash(left, rightOperand),
+          rightRemainder,
+        ),
+      _ => BinaryOperationExpression(.dividedBy, left, right),
+    },
+  };
+
+  /// If [expression] is a sequence of `+` or `-` operations, returns the
+  /// leftmost operator and its operand, as well as the remainder of the
+  /// expression (which may be rewritten according to the associative property).
+  ///
+  /// For example, if [expression] is `1 + 2 - 3 + 4`, this returns `(1, +, 2
+  /// - 3 + 4)`. This works regardless of how [expression] has been parsed.
+  ///
+  /// If [expression] is not such a sequence, returns `null`.
+  (Expression, BinaryOperator, Expression)? _splitCalculationSumHead(
+    Expression expression,
+  ) {
+    switch (expression) {
+      // Example: ((1 + 2) + 3) - 4
+      case BinaryOperationExpression(
+        // -
+        operator: (.plus || .minus) && var operator,
+        left: BinaryOperationExpression(operator: .plus || .minus) &&
+            var left, // ((1 + 2) + 3)
+        :var right, // 4
+      ):
+        // (1, +, 2 + 3)
+        var (head, leftOperator, leftRemainder) = _splitCalculationSumHead(
+          left,
+        )!;
+        // (1, +, (2 + 3) - 4)
+        return (
+          head,
+          leftOperator,
+          // (2 + 3) - 4
+          BinaryOperationExpression(operator, leftRemainder, right),
+        );
+
+      // Example: 1 + 2
+      case BinaryOperationExpression(
+        operator: (.plus || .minus) && var operator,
+        :var left, // 1
+        :var right, // 2
+      ):
+        // (1, +, 2)
+        return (left, operator, right);
+
+      case _:
+        return null;
+    }
+  }
+
+  /// If [expression] is a sequence of `+` or `-` operations, returns the
+  /// rightmost operator and its operand, as well as the remainder of the
+  /// expression (which may be rewritten according to the associative property).
+  ///
+  /// For example, if [expression] is `1 + 2 - 3 + 4`, this returns `(1 + 2 - 3,
+  /// +, 4)`. This works regardless of how [expression] has been parsed.
+  ///
+  /// If [expression] is not such a sequence, returns `null`.
+  (Expression, BinaryOperator, Expression)? _splitCalculationSumTail(
+    Expression expression,
+  ) {
+    // Example: 1 - (2 + (3 + 4))
+    //
+    // Note: Sass parses operations left-associatively, so this parse won't
+    // actually appear naturally. We still handle it defensively in case it
+    // comes up from some other source.
+    switch (expression) {
+      case BinaryOperationExpression(
+        // -
+        operator: (.plus || .minus) && var operator,
+        :var left, // 1
+        right: BinaryOperationExpression(operator: .plus || .minus) &&
+            var right, // 2 + (3 + 4)
+      ):
+        // (2 + 3, +, 4)
+        var (rightRemainder, rightOperator, tail) = _splitCalculationSumTail(
+          right,
+        )!;
+        // (1 - (2 + 3), + 4)
+        return (
+          // 1 - (2 + 3)
+          BinaryOperationExpression(operator, left, rightRemainder),
+          rightOperator, // +
+          tail, // 4
+        );
+
+      // Example: 1 + 2
+      case BinaryOperationExpression(
+        // +
+        operator: (.plus || .minus) && var operator,
+        :var left, // 1
+        :var right, // 2
+      ):
+        // (1, +, 2)
+        return (left, operator, right);
+
+      case _:
+        return null;
     }
   }
 
@@ -3747,7 +3777,7 @@ final class _EvaluateVisitor({
       // don't affect the underlying environment closure.
       return _withEnvironment(callable.environment.closure(), () {
         return _environment.scope(() async {
-          _verifyArguments(
+          _verifyParameters(
             evaluated.positional.length,
             evaluated.named,
             callable.declaration.parameters,
@@ -3776,10 +3806,7 @@ final class _EvaluateVisitor({
             var nameIdent = parameter.name.toCssIdentifier();
             var value =
                 evaluated.named.remove(nameIdent) ??
-                _withoutSlash(
-                  await parameter.defaultValue!.accept<Future<Value>>(this),
-                  _expressionNode(parameter.defaultValue!),
-                );
+                await parameter.defaultValue!.accept<Future<Value>>(this);
             _environment.setLocalVariable(
               parameter.name,
               value,
@@ -3841,10 +3868,7 @@ final class _EvaluateVisitor({
     AstNode nodeWithSpan,
   ) async {
     if (callable is AsyncBuiltInCallable) {
-      return _withoutSlash(
-        await _runBuiltInCallable(arguments, callable, nodeWithSpan),
-        nodeWithSpan,
-      );
+      return await _runBuiltInCallable(arguments, callable, nodeWithSpan);
     } else if (callable is UserDefinedCallable<AsyncEnvironment>) {
       return await _runUserDefinedCallable(
         arguments,
@@ -3927,6 +3951,7 @@ final class _EvaluateVisitor({
     _addExceptionSpan(
       nodeWithSpan,
       () => overload.verify(evaluated.positional.length, namedSet),
+      label: "invocation",
     );
 
     var parameters = overload.parameters;
@@ -3934,10 +3959,7 @@ final class _EvaluateVisitor({
       var parameter = parameters[i];
       evaluated.positional.add(
         evaluated.named.remove(parameter.name.toCssIdentifier()) ??
-            _withoutSlash(
-              await parameter.defaultValue!.accept(this),
-              parameter.defaultValue!,
-            ),
+            await parameter.defaultValue!.accept(this),
       );
     }
 
@@ -3965,6 +3987,7 @@ final class _EvaluateVisitor({
       result = await _addExceptionSpanAsync(
         nodeWithSpan,
         () => callback(evaluated.positional),
+        label: "invocation",
       );
     } on SassException {
       rethrow;
@@ -4003,7 +4026,7 @@ final class _EvaluateVisitor({
     var positionalNodes = <AstNode>[];
     for (var expression in arguments.positional) {
       var nodeForSpan = _expressionNode(expression);
-      positional.add(_withoutSlash(await expression.accept(this), nodeForSpan));
+      positional.add(await expression.accept(this));
       positionalNodes.add(nodeForSpan);
     }
 
@@ -4015,7 +4038,7 @@ final class _EvaluateVisitor({
     for (var (name, value) in arguments.named.pairs) {
       name = name.toCssIdentifier();
       var nodeForSpan = _expressionNode(value);
-      named[name] = _withoutSlash(await value.accept(this), nodeForSpan);
+      named[name] = await value.accept(this);
       namedNodes[name] = nodeForSpan;
     }
 
@@ -4040,20 +4063,18 @@ final class _EvaluateVisitor({
           (key as SassString).text: restNodeForSpan,
       });
     } else if (rest is SassList) {
-      positional.addAll(
-        rest.asList.map((value) => _withoutSlash(value, restNodeForSpan)),
-      );
+      positional.addAll(rest.asList.map((value) => value));
       positionalNodes.addAll(List.filled(rest.lengthAsList, restNodeForSpan));
       separator = rest.separator;
 
       if (rest is SassArgumentList) {
         rest.keywords.forEach((key, value) {
-          named[key] = _withoutSlash(value, restNodeForSpan);
+          named[key] = value;
           namedNodes[key] = restNodeForSpan;
         });
       }
     } else {
-      positional.add(_withoutSlash(rest, restNodeForSpan));
+      positional.add(rest);
       positionalNodes.add(restNodeForSpan);
     }
 
@@ -4107,7 +4128,6 @@ final class _EvaluateVisitor({
     var positional = invocation.arguments.positional.toList();
     var named = Map.of(invocation.arguments.named);
     var rest = await restArgs.accept(this);
-    var restNodeForSpan = _expressionNode(restArgs);
     if (rest is SassMap) {
       _addRestMap(
         named,
@@ -4117,25 +4137,15 @@ final class _EvaluateVisitor({
       );
     } else if (rest is SassList) {
       positional.addAll(
-        rest.asList.map(
-          (value) => ValueExpression(
-            _withoutSlash(value, restNodeForSpan),
-            restArgs.span,
-          ),
-        ),
+        rest.asList.map((value) => ValueExpression(value, restArgs.span)),
       );
       if (rest is SassArgumentList) {
         rest.keywords.forEach((key, value) {
-          named[key] = ValueExpression(
-            _withoutSlash(value, restNodeForSpan),
-            restArgs.span,
-          );
+          named[key] = ValueExpression(value, restArgs.span);
         });
       }
     } else {
-      positional.add(
-        ValueExpression(_withoutSlash(rest, restNodeForSpan), restArgs.span),
-      );
+      positional.add(ValueExpression(rest, restArgs.span));
     }
 
     var keywordRestArgs_ = invocation.arguments.keywordRest;
@@ -4143,16 +4153,12 @@ final class _EvaluateVisitor({
     var keywordRestArgs = keywordRestArgs_; // dart-lang/sdk#45348
 
     var keywordRest = await keywordRestArgs.accept(this);
-    var keywordRestNodeForSpan = _expressionNode(keywordRestArgs);
     if (keywordRest is SassMap) {
       _addRestMap(
         named,
         keywordRest,
         invocation,
-        (value) => ValueExpression(
-          _withoutSlash(value, keywordRestNodeForSpan),
-          keywordRestArgs.span,
-        ),
+        (value) => ValueExpression(value, keywordRestArgs.span),
       );
       return (positional, named);
     } else {
@@ -4180,7 +4186,6 @@ final class _EvaluateVisitor({
     AstNode nodeWithSpan,
     T Function(Value value) convert,
   ) {
-    var expressionNode = _expressionNode(nodeWithSpan);
     map.contents.forEach((key, value) {
       if (key is SassString) {
         if (key.hasQuotes) {
@@ -4220,7 +4225,7 @@ final class _EvaluateVisitor({
           }
         }
 
-        values[key.text] = convert(_withoutSlash(value, expressionNode));
+        values[key.text] = convert(value);
       } else {
         throw _exception(
           "Variable keyword argument map must have string keys.\n"
@@ -4233,7 +4238,7 @@ final class _EvaluateVisitor({
 
   /// Throws a [SassRuntimeException] if [positional] and [named] aren't valid
   /// when applied to [parameters].
-  void _verifyArguments(
+  void _verifyParameters(
     int positional,
     Map<String, dynamic> named,
     ParameterList parameters,
@@ -4713,10 +4718,7 @@ final class _EvaluateVisitor({
       if (warnForColor && namesByColor.containsKey(result)) {
         var alternative = BinaryOperationExpression(
           .plus,
-          StringExpression(
-            Interpolation.plain("", interpolation.span),
-            quotes: true,
-          ),
+          StringExpression(.plain("", interpolation.span), quotes: true),
           expression,
         );
         _warn(
@@ -4782,6 +4784,7 @@ final class _EvaluateVisitor({
               expression.name,
               namespace: expression.namespace,
             ),
+            label: "variable",
           ) ??
           expression;
     } else {
@@ -4922,38 +4925,12 @@ final class _EvaluateVisitor({
     return result;
   }
 
-  /// Like [Value.withoutSlash], but produces a deprecation warning if [value]
-  /// was a slash-separated number.
-  Value _withoutSlash(Value value, AstNode nodeForSpan) {
-    if (value case SassNumber(asSlash: _?)) {
-      String recommendation(SassNumber number) => switch (number.asSlash) {
-        (var before, var after) =>
-          "math.div(${recommendation(before)}, ${recommendation(after)})",
-        _ => number.toString(),
-      };
-
-      _warn(
-        "Using / for division is deprecated and will be removed in Dart Sass "
-        "2.0.0.\n"
-        "\n"
-        "Recommendation: ${recommendation(value)}\n"
-        "\n"
-        "More info and automated migrator: "
-        "https://sass-lang.com/d/slash-div",
-        nodeForSpan.span,
-        .slashDiv,
-      );
-    }
-
-    return value.withoutSlash();
-  }
-
   /// Creates a new stack frame with location information from [member] and
   /// [span].
   Frame _stackFrame(String member, FileSpan span) => frameForSpan(
     span,
     member,
-    url: span.sourceUrl.andThen((url) => _importCache?.humanize(url) ?? url),
+    url: span.sourceUrl.andThen((url) => _importCache.humanize(url)),
   );
 
   /// Returns a stack trace at the current point.
@@ -5019,11 +4996,15 @@ final class _EvaluateVisitor({
   /// [AstNode.span] if the span isn't required, since some nodes need to do
   /// real work to manufacture a source span.
   ///
+  /// The [label] is used for [nodeWithSpan]'s span if the error already has a
+  /// source span.
+  ///
   /// If [addStackFrame] is true (the default), this will add an innermost stack
   /// frame for [nodeWithSpan]. Otherwise, it will use the existing stack as-is.
   T _addExceptionSpan<T>(
     AstNode nodeWithSpan,
     T Function() callback, {
+    String? label,
     bool addStackFrame = true,
   }) {
     try {
@@ -5036,6 +5017,12 @@ final class _EvaluateVisitor({
         error,
         stackTrace,
       );
+    } on SassException catch (error, stackTrace) {
+      throwWithTrace(
+        _adjustException(error, nodeWithSpan.span, label: label),
+        error,
+        stackTrace,
+      );
     }
   }
 
@@ -5043,6 +5030,7 @@ final class _EvaluateVisitor({
   Future<T> _addExceptionSpanAsync<T>(
     AstNode nodeWithSpan,
     FutureOr<T> Function() callback, {
+    String? label,
     bool addStackFrame = true,
   }) async {
     try {
@@ -5055,7 +5043,33 @@ final class _EvaluateVisitor({
         error,
         stackTrace,
       );
+    } on SassException catch (error, stackTrace) {
+      throwWithTrace(
+        _adjustException(error, nodeWithSpan.span, label: label),
+        error,
+        stackTrace,
+      );
     }
+  }
+
+  /// Adjusts [exception] for [_addExceptionSpan].
+  SassException _adjustException(
+    SassException error,
+    FileSpan span, {
+    String? label,
+  }) {
+    // Don't add a duplicate span. This can happen when using `meta.call()` or
+    // `meta.include()`, since those involve two nested calls to
+    // [_addExceptionSpan] with the same span.
+    if (label != null && !error.hasSpan(span)) {
+      error = error.withAdditionalSpan(span, label);
+    }
+
+    if (error is! SassRuntimeException) {
+      error = error.withTrace(_stackTrace(error.span));
+    }
+
+    return error;
   }
 
   /// Runs [callback], and converts any [SassException]s that aren't already

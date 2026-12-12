@@ -9,7 +9,6 @@ import 'package:meta/meta.dart';
 import 'package:source_span/source_span.dart';
 
 import '../deprecation.dart';
-import '../evaluation_context.dart';
 import '../exception.dart';
 import '../callable.dart';
 import '../util/character.dart';
@@ -257,17 +256,8 @@ final class SassCalculation._(
   /// can determine that the calculation will definitely produce invalid CSS.
   static Value abs(Object argument) {
     argument = _simplify(argument);
-    if (argument is! SassNumber) return SassCalculation._("abs", [argument]);
-    if (argument.hasUnit("%")) {
-      warnForDeprecation(
-        "Passing percentage units to the global abs() function is deprecated.\n"
-        "In the future, this will emit a CSS abs() function to be resolved by the browser.\n"
-        "To preserve current behavior: math.abs($argument)"
-        "\n"
-        "To emit a CSS abs() now: abs(#{$argument})\n"
-        "More info: https://sass-lang.com/d/abs-percent",
-        .absPercent,
-      );
+    if (argument is! SassNumber || argument.hasUnit("%")) {
+      return SassCalculation._("abs", [argument]);
     }
     return number_lib.abs(argument);
   }
@@ -810,7 +800,7 @@ final class SassCalculation._(
 
   /// Returns an unmodifiable list of [args], with each argument simplified.
   static List<Object> _simplifyArguments(Iterable<Object> args) =>
-      List.unmodifiableOf(args.map(_simplify));
+      List.unmodifiable(args.map(_simplify));
 
   /// Simplifies a calculation argument.
   static Object _simplify(Object arg) => switch (arg) {
@@ -1059,8 +1049,7 @@ enum CalculationOperator(
 ///
 /// {@category Value}
 @Deprecated("Use SassString instead.")
-@sealed
-class CalculationInterpolation(final String _value) {
+final class CalculationInterpolation(final String _value) {
   /// We use a getters to allow overriding the logic in the JS API
   /// implementation.
 

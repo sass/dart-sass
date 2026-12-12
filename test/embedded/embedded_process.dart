@@ -26,7 +26,7 @@ import 'utils.dart';
 /// buffers from the process to aid debugging.
 ///
 /// This API is based on the `test_process` package.
-class EmbeddedProcess._(
+final class EmbeddedProcess._(
   /// The underlying process.
   final Process _process, {
   bool forwardOutput = false,
@@ -169,7 +169,7 @@ class EmbeddedProcess._(
 
     // Wait a timer tick to ensure that all available lines have been flushed to
     // [_log].
-    await Future.pause(.zero);
+    await Future.pause();
 
     var buffer = StringBuffer();
     buffer.write("Process `dart_sass_embedded` ");

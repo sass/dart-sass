@@ -2,6 +2,7 @@
 // MIT-style license that can be found in the LICENSE file or at
 // https://opensource.org/licenses/MIT.
 
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:stream_transform/stream_transform.dart';
 import 'package:watcher/watcher.dart';
@@ -15,6 +16,7 @@ import 'concurrent.dart';
 import 'options.dart';
 
 /// Watches all the files in [graph] for changes and updates them as necessary.
+@internal
 Future<void> watch(ExecutableOptions options, StylesheetGraph graph) async {
   var directoriesToWatch = [
     ..._sourceDirectoriesToDestinations(options).keys,
@@ -41,7 +43,7 @@ Future<void> watch(ExecutableOptions options, StylesheetGraph graph) async {
   var sourcesToDestinations = _sourcesToDestinations(options);
   for (var source in sourcesToDestinations.keys) {
     graph.addCanonical(
-      FilesystemImporter.cwd,
+      FilesystemImporter.noLoadPath,
       p.toUri(canonicalize(source)),
       p.toUri(source),
       recanonicalize: false,
@@ -103,10 +105,10 @@ final class _Watcher(
         }
 
         switch (event.type) {
-          case ChangeType.MODIFY || ChangeType.ADD:
+          case .MODIFY || .ADD:
             _handleModifyOrAdd(event.path);
 
-          case ChangeType.REMOVE:
+          case .REMOVE:
             _handleRemove(event.path);
         }
       }
@@ -144,7 +146,7 @@ final class _Watcher(
       var destination = _destinationFor(path);
       if (destination != null) _toRecompile[path] = destination;
       var downstream = _graph.addCanonical(
-        FilesystemImporter.cwd,
+        FilesystemImporter.noLoadPath,
         _canonicalize(path),
         p.toUri(path),
       );
@@ -165,7 +167,7 @@ final class _Watcher(
       }
     }
 
-    var downstream = _graph.remove(FilesystemImporter.cwd, url);
+    var downstream = _graph.remove(FilesystemImporter.noLoadPath, url);
     _recompileDownstream(downstream);
   }
 
@@ -184,8 +186,8 @@ final class _Watcher(
         var oldType = typeForPath[event.path];
         typeForPath[event.path] = switch ((oldType, event.type)) {
           (null, var newType) => newType,
-          (_, ChangeType.REMOVE) => .REMOVE,
-          (ChangeType.ADD, _) => .ADD,
+          (_, .REMOVE) => .REMOVE,
+          (.ADD, _) => .ADD,
           (_, _) => .MODIFY,
         };
       }

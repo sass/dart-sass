@@ -4,6 +4,7 @@
 
 import 'dart:async';
 
+import 'package:meta/meta.dart';
 import 'package:source_span/source_span.dart';
 import 'package:stack_trace/stack_trace.dart';
 
@@ -14,7 +15,8 @@ import 'logger.dart';
 ///
 /// This allows us to expose zone-scoped information without having to create a
 /// new zone variable for each piece of information.
-abstract class EvaluationContext {
+@internal
+abstract base class EvaluationContext {
   /// The current evaluation context.
   ///
   /// Throws [StateError] if there isn't a Sass stylesheet currently being
@@ -71,6 +73,7 @@ void warn(String message, {bool deprecation = false}) =>
 
 /// Prints a deprecation warning with [message] of type [deprecation],
 /// using stderr if there is no [EvaluationContext.current].
+@internal
 void warnForDeprecation(String message, Deprecation deprecation) =>
     switch (EvaluationContext.currentOrNull) {
       var context? => context.warn(message, deprecation),
@@ -81,6 +84,7 @@ void warnForDeprecation(String message, Deprecation deprecation) =>
 ///
 /// This is zone-based, so if [callback] is asynchronous [warn] is set for the
 /// duration of that callback.
+@internal
 T withEvaluationContext<T>(EvaluationContext context, T Function() callback) =>
     runZoned(callback, zoneValues: {#_evaluationContext: context});
 
@@ -90,7 +94,7 @@ T withEvaluationContext<T>(EvaluationContext context, T Function() callback) =>
 class _EvaluationContextLogger(
   /// The context to which this logger forwards.
   final EvaluationContext _context,
-) extends LoggerWithDeprecationType {
+) implements Logger {
   @override
   void debug(String message, SourceSpan span) {
     throw UnimplementedError(
@@ -99,7 +103,7 @@ class _EvaluationContextLogger(
   }
 
   @override
-  void internalWarn(
+  void warn(
     String message, {
     FileSpan? span,
     Trace? trace,

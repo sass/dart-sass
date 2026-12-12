@@ -2,7 +2,6 @@
 // MIT-style license that can be found in the LICENSE file or at
 // https://opensource.org/licenses/MIT.
 
-import 'package:meta/meta.dart';
 import 'package:package_config/package_config_types.dart';
 
 import '../importer.dart';
@@ -10,8 +9,7 @@ import '../importer.dart';
 /// An importer that loads stylesheets from `package:` imports.
 ///
 /// {@category Importer}
-@sealed
-class PackageImporter(
+final class PackageImporter(
   /// The resolver that converts `package:` imports to `file:`.
   final PackageConfig _packageConfig,
 ) extends Importer {
@@ -24,7 +22,9 @@ class PackageImporter(
 
   @override
   Uri? canonicalize(Uri url) {
-    if (url.scheme == 'file') return FilesystemImporter.cwd.canonicalize(url);
+    if (url.scheme == 'file') {
+      return FilesystemImporter.noLoadPath.canonicalize(url);
+    }
     if (url.scheme != 'package') return null;
 
     var resolved = _packageConfig.resolve(url);
@@ -34,20 +34,20 @@ class PackageImporter(
       throw "Unsupported URL $resolved.";
     }
 
-    return FilesystemImporter.cwd.canonicalize(resolved);
+    return FilesystemImporter.noLoadPath.canonicalize(resolved);
   }
 
   @override
-  ImporterResult? load(Uri url) => FilesystemImporter.cwd.load(url);
+  ImporterResult? load(Uri url) => FilesystemImporter.noLoadPath.load(url);
 
   @override
   DateTime modificationTime(Uri url) =>
-      FilesystemImporter.cwd.modificationTime(url);
+      FilesystemImporter.noLoadPath.modificationTime(url);
 
   @override
   bool couldCanonicalize(Uri url, Uri canonicalUrl) =>
       (url.scheme == 'file' || url.scheme == 'package' || url.scheme == '') &&
-      FilesystemImporter.cwd.couldCanonicalize(
+      FilesystemImporter.noLoadPath.couldCanonicalize(
         Uri(path: url.path),
         canonicalUrl,
       );

@@ -5,11 +5,12 @@
 // DO NOT EDIT. This file was generated from async_environment.dart.
 // See tool/grind/synchronize.dart for details.
 //
-// Checksum: 7b9b411c85ad6da89891b089912cc52c673fc801
+// Checksum: a7346473277b32929ab568161c26fd22906ed8cc
 //
 // ignore_for_file: unused_import
 
 import 'package:collection/collection.dart';
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:source_span/source_span.dart';
 
@@ -41,6 +42,7 @@ import 'visitor/clone_css.dart';
 ///
 /// This tracks lexically-scoped information, such as variables, functions, and
 /// mixins.
+@internal
 final class Environment {
   /// The modules used in the current scope, indexed by their namespaces.
   Map<String, Module<Callable>> get modules => UnmodifiableMapView(_modules);

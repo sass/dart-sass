@@ -2,12 +2,15 @@
 // MIT-style license that can be found in the LICENSE file or at
 // https://opensource.org/licenses/MIT.
 
+import 'package:meta/meta.dart';
+
 import '../../importer.dart';
 import '../embedded_sass.pb.dart' hide SourceSpan;
 import 'base.dart';
 
 /// An importer that asks the host to resolve imports in a simplified,
 /// file-system-centric way.
+@internal
 final class FileImporter(
   super.dispatcher,
 
@@ -16,7 +19,9 @@ final class FileImporter(
 ) extends ImporterBase {
   @override
   Uri? canonicalize(Uri url) {
-    if (url.scheme == 'file') return FilesystemImporter.cwd.canonicalize(url);
+    if (url.scheme == 'file') {
+      return FilesystemImporter.noLoadPath.canonicalize(url);
+    }
 
     var request = OutboundMessage_FileImportRequest()
       ..importerId = _importerId
@@ -30,24 +35,24 @@ final class FileImporter(
     if (!response.containingUrlUnused) canonicalizeContext.containingUrl;
 
     switch (response.whichResult()) {
-      case InboundMessage_FileImportResponse_Result.fileUrl:
+      case .fileUrl:
         var url = parseAbsoluteUrl("The file importer", response.fileUrl);
         if (url.scheme != 'file') {
           throw 'The file importer must return a file: URL, was "$url"';
         }
 
-        return FilesystemImporter.cwd.canonicalize(url);
+        return FilesystemImporter.noLoadPath.canonicalize(url);
 
-      case InboundMessage_FileImportResponse_Result.error:
+      case .error:
         throw response.error;
 
-      case InboundMessage_FileImportResponse_Result.notSet:
+      case .notSet:
         return null;
     }
   }
 
   @override
-  ImporterResult? load(Uri url) => FilesystemImporter.cwd.load(url);
+  ImporterResult? load(Uri url) => FilesystemImporter.noLoadPath.load(url);
 
   @override
   bool isNonCanonicalScheme(String scheme) => scheme != 'file';

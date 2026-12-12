@@ -43,7 +43,7 @@ export 'value/string.dart';
 ///
 /// {@category Value}
 @sealed
-abstract class const Value() {
+abstract base class const Value() {
   /// Whether the value counts as `true` in an `@if` statement and other
   /// contexts.
   bool get isTruthy => true;
@@ -125,21 +125,9 @@ abstract class const Value() {
   /// [asList]. If [sassIndex] came from a function argument, [name] is the
   /// argument name (without the `$`). It's used for error reporting.
   int sassIndexToListIndex(Value sassIndex, [String? name]) {
-    var indexValue = sassIndex.assertNumber(name);
-    if (indexValue.hasUnits) {
-      warnForDeprecation(
-        "\$$name: Passing a number with unit ${indexValue.unitString} is "
-        "deprecated.\n"
-        "\n"
-        "To preserve current behavior: "
-        "${indexValue.unitSuggestion(name ?? 'index')}\n"
-        "\n"
-        "More info: https://sass-lang.com/d/function-units",
-        .functionUnits,
-      );
-    }
-
-    var index = indexValue.assertInt(name);
+    var index = (sassIndex.assertNumber(
+      name,
+    )..assertNoUnits(name)).assertInt(name);
     if (index == 0) throw SassScriptException("List index may not be 0.", name);
     if (index.abs() > lengthAsList) {
       throw SassScriptException(
@@ -393,12 +381,8 @@ abstract class const Value() {
   ///
   /// @nodoc
   @internal
-  Value dividedBy(Value other) => switch (other) {
-    SassModule() => throw SassScriptException(
-      'Undefined operation "$this / $other".',
-    ),
-    _ => SassString("${toCssString()}/${other.toCssString()}", quotes: false),
-  };
+  Value dividedBy(Value other) =>
+      SassString("${toCssString()}/${other.toCssString()}", quotes: false);
 
   /// The SassScript unary `+` operation.
   ///
@@ -462,29 +446,38 @@ extension SassApiValue on Value {
   /// Parses `this` as a selector list, in the same manner as the
   /// `selector-parse()` function.
   ///
-  /// Throws a [SassScriptException] if this isn't a type that can be parsed as a
-  /// selector, or if parsing fails. If [allowParent] is `true`, this allows
-  /// [ParentSelector]s. Otherwise, they're considered parse errors.
+  /// Throws a [SassException] if this isn't a type that can be parsed as a
+  /// selector, or if parsing fails.
+  ///
+  /// If [allowParent] is `true`, this allows [ParentSelector]s. Otherwise,
+  /// they're considered parse errors.
+  ///
+  /// If [allowLeadingCombinator] or [allowTrailingCombinator] is `true`, this
+  /// allows selectors with leading or trailing selector combinators,
+  /// respectively. Otherwise, they produce errors after parsing. Both must be
+  /// true to allow a selector that consists only of a combinator.
   ///
   /// If this came from a function argument, [name] is the argument name
   /// (without the `$`). It's used for error reporting.
-  SelectorList assertSelector({String? name, bool allowParent = false}) {
+  SelectorList assertSelector({
+    String? name,
+    bool allowParent = false,
+    bool allowLeadingCombinator = false,
+    bool allowTrailingCombinator = false,
+  }) {
     var string = _selectorString(name);
-    try {
-      return SelectorList.parse(
+    return _addNameToFormatException(
+      name,
+      () => SelectorList.parse(
         string,
         allowParent: allowParent,
         logger: EvaluationContext.current.logger,
-      );
-    } on SassFormatException catch (error, stackTrace) {
-      // TODO(nweiz): colorize this if we're running in an environment where
-      // that works.
-      throwWithTrace(
-        SassScriptException(error.toString().replaceFirst("Error: ", ""), name),
-        error,
-        stackTrace,
-      );
-    }
+      ),
+    )..assertValid(
+      name: name,
+      allowLeadingCombinator: allowLeadingCombinator,
+      allowTrailingCombinator: allowTrailingCombinator,
+    );
   }
 
   /// Parses `this` as a simple selector, in the same manner as the
@@ -501,21 +494,14 @@ extension SassApiValue on Value {
     bool allowParent = false,
   }) {
     var string = _selectorString(name);
-    try {
-      return SimpleSelector.parse(
+    return _addNameToFormatException(
+      name,
+      () => SimpleSelector.parse(
         string,
         allowParent: allowParent,
         logger: EvaluationContext.current.logger,
-      );
-    } on SassFormatException catch (error, stackTrace) {
-      // TODO(nweiz): colorize this if we're running in an environment where
-      // that works.
-      throwWithTrace(
-        SassScriptException(error.toString().replaceFirst("Error: ", ""), name),
-        error,
-        stackTrace,
-      );
-    }
+      ),
+    );
   }
 
   /// Parses `this` as a compound selector, in the same manner as the
@@ -532,21 +518,14 @@ extension SassApiValue on Value {
     bool allowParent = false,
   }) {
     var string = _selectorString(name);
-    try {
-      return CompoundSelector.parse(
+    return _addNameToFormatException(
+      name,
+      () => CompoundSelector.parse(
         string,
         allowParent: allowParent,
         logger: EvaluationContext.current.logger,
-      );
-    } on SassFormatException catch (error, stackTrace) {
-      // TODO(nweiz): colorize this if we're running in an environment where
-      // that works.
-      throwWithTrace(
-        SassScriptException(error.toString().replaceFirst("Error: ", ""), name),
-        error,
-        stackTrace,
-      );
-    }
+      ),
+    );
   }
 
   /// Parses `this` as a complex selector, in the same manner as the
@@ -556,27 +535,46 @@ extension SassApiValue on Value {
   /// selector, or if parsing fails. If [allowParent] is `true`, this allows
   /// [ParentSelector]s. Otherwise, they're considered parse errors.
   ///
+  /// If [allowLeadingCombinator] or [allowTrailingCombinator] is `true`, this
+  /// allows selectors with leading or trailing selector combinators,
+  /// respectively. Otherwise, they produce errors after parsing. Both must be
+  /// true to allow a selector that consists only of a combinator.
+  ///
   /// If this came from a function argument, [name] is the argument name
   /// (without the `$`). It's used for error reporting.
   ComplexSelector assertComplexSelector({
     String? name,
     bool allowParent = false,
+    bool allowLeadingCombinator = false,
+    bool allowTrailingCombinator = false,
   }) {
     var string = _selectorString(name);
-    try {
-      return ComplexSelector.parse(
+    return _addNameToFormatException(
+      name,
+      () => ComplexSelector.parse(
         string,
         allowParent: allowParent,
         logger: EvaluationContext.current.logger,
-      );
-    } on SassFormatException catch (error, stackTrace) {
-      // TODO(nweiz): colorize this if we're running in an environment where
-      // that works.
-      throwWithTrace(
-        SassScriptException(error.toString().replaceFirst("Error: ", ""), name),
-        error,
-        stackTrace,
-      );
-    }
+      ),
+    )..assertValid(
+      name: name,
+      allowLeadingCombinator: allowLeadingCombinator,
+      allowTrailingCombinator: allowTrailingCombinator,
+    );
+  }
+}
+
+/// Runs [callback], and if it throws a [SassFormatException], adds [name] to
+/// tbe beginning of the message.
+T _addNameToFormatException<T>(String? name, T Function() callback) {
+  try {
+    return callback();
+  } on SassFormatException catch (error, stackTrace) {
+    if (name == null) rethrow;
+    throwWithTrace(
+      error.withMessage("\$$name: ${error.message}"),
+      error,
+      stackTrace,
+    );
   }
 }

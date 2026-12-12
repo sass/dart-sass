@@ -5,8 +5,6 @@ import 'package:js/js.dart';
 import 'package:node_interop/js.dart';
 import 'package:node_interop/util.dart';
 import 'package:sass/src/js/compile_options.dart';
-import 'package:sass/src/js/legacy/render_options.dart';
-import 'package:sass/src/js/legacy/render_result.dart';
 import 'package:test/test.dart';
 
 import 'ensure_npm_package.dart';
@@ -28,11 +26,6 @@ class Sass {
   ]);
   external NodeCompileResult compile(String path, [CompileOptions? options]);
   external Promise compileAsync(String path, [CompileOptions? options]);
-  external void render(
-    RenderOptions options,
-    void Function(Error error, RenderResult result) callback,
-  );
-  external RenderResult renderSync(RenderOptions options);
   external String get info;
 }
 
@@ -67,42 +60,6 @@ void main() {
             error.toString(),
             startsWith(
               "Error: The compile() method is only available in Node.js.",
-            ),
-          );
-          return true;
-        }),
-      ),
-    );
-  });
-
-  test('render() is not available', () {
-    expect(
-      () => sass.render(RenderOptions(), allowInterop((error, result) {})),
-      throwsA(
-        predicate((error) {
-          expect(error, const TypeMatcher<JsError>());
-          expect(
-            error.toString(),
-            startsWith(
-              "Error: The render() method is only available in Node.js.",
-            ),
-          );
-          return true;
-        }),
-      ),
-    );
-  });
-
-  test('renderSync() is not available', () {
-    expect(
-      () => sass.renderSync(RenderOptions()),
-      throwsA(
-        predicate((error) {
-          expect(error, const TypeMatcher<JsError>());
-          expect(
-            error.toString(),
-            startsWith(
-              "Error: The renderSync() method is only available in Node.js.",
             ),
           );
           return true;

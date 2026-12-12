@@ -22,10 +22,10 @@ void main() {
       importers: [
         TestImporter((url) => Uri.parse("u:$url"), (url) {
           var color = url.path;
-          return ImporterResult('.$color {color: $color}', indented: false);
+          return ImporterResult('.$color {color: $color}', syntax: .scss);
         }),
       ],
-    );
+    ).css;
 
     expect(css, equals(".orange {\n  color: orange;\n}"));
   });
@@ -36,10 +36,10 @@ void main() {
       importers: [
         TestImporter((url) => Uri.parse('u:blue'), (url) {
           var color = url.path;
-          return ImporterResult('.$color {color: $color}', indented: false);
+          return ImporterResult('.$color {color: $color}', syntax: .scss);
         }),
       ],
-    );
+    ).css;
 
     expect(css, equals(".blue {\n  color: blue;\n}"));
   });
@@ -55,11 +55,11 @@ void main() {
           (url) => Uri.parse('u:blue'),
           expectAsync1((url) {
             var color = url.path;
-            return ImporterResult('.$color {color: $color}', indented: false);
+            return ImporterResult('.$color {color: $color}', syntax: .scss);
           }, count: 1),
         ),
       ],
-    );
+    ).css;
 
     expect(
       css,
@@ -72,44 +72,6 @@ void main() {
           color: blue;
         }
       """),
-    );
-  });
-
-  test("resolves URLs relative to the pre-canonicalized URL", () {
-    var times = 0;
-    var css = compileString(
-      '@use "foo:bar/baz";',
-      importers: [
-        TestImporter(
-          expectAsync1((url) {
-            times++;
-            if (times == 1) return Uri(path: 'first');
-
-            expect(url, equals(Uri.parse('foo:bar/bang')));
-            return Uri(path: 'second');
-          }, count: 2),
-          expectAsync1((url) {
-            return ImporterResult(
-              times == 1
-                  ? '''
-                        .first {url: "$url"}
-                        @import "bang";
-                      '''
-                  : '.second {url: "$url"}',
-              indented: false,
-            );
-          }, count: 2),
-        ),
-      ],
-      logger: .quiet,
-    );
-
-    expect(
-      css,
-      equalsIgnoringWhitespace('''
-      .first { url: "first"; }
-      .second { url: "second"; }
-    '''),
     );
   });
 
@@ -157,7 +119,7 @@ void main() {
               expect(importer.publicContainingUrl, isNull);
               return url;
             }),
-            (_) => ImporterResult('', indented: false),
+            (_) => ImporterResult('', syntax: .scss),
           ),
         ],
         url: 'x:original.scss',
@@ -173,7 +135,7 @@ void main() {
             (url) => Uri.parse("u:$url"),
             expectAsync1((url) {
               expect(() => importer.publicContainingUrl, throwsStateError);
-              return ImporterResult('', indented: false);
+              return ImporterResult('', syntax: .scss);
             }),
           ),
         ],
@@ -194,7 +156,7 @@ void main() {
                 );
                 return url.replace(scheme: 'x');
               }),
-              (_) => ImporterResult('', indented: false),
+              (_) => ImporterResult('', syntax: .scss),
               nonCanonicalSchemes: {'u'},
             ),
           ],
@@ -212,7 +174,7 @@ void main() {
                 expect(importer.publicContainingUrl, isNull);
                 return url.replace(scheme: 'x');
               }),
-              (_) => ImporterResult('', indented: false),
+              (_) => ImporterResult('', syntax: .scss),
               nonCanonicalSchemes: {'u'},
             ),
           ],
@@ -234,7 +196,7 @@ void main() {
                 );
                 return Uri.parse("u:$url");
               }),
-              (_) => ImporterResult('', indented: false),
+              (_) => ImporterResult('', syntax: .scss),
             ),
           ],
           url: 'x:original.scss',
@@ -251,7 +213,7 @@ void main() {
                 expect(importer.publicContainingUrl, isNull);
                 return Uri.parse("u:$url");
               }),
-              (_) => ImporterResult('', indented: false),
+              (_) => ImporterResult('', syntax: .scss),
             ),
           ],
         );
@@ -259,34 +221,51 @@ void main() {
     });
   });
 
-  test("throws an error if the importer returns a canonical URL with a "
-      "non-canonical scheme", () {
-    expect(
-      () => compileString(
-        '@use "orange";',
-        importers: [
-          TestImporter(
-            expectAsync1((url) => Uri.parse("u:$url")),
-            (_) => ImporterResult('', indented: false),
-            nonCanonicalSchemes: {'u'},
-          ),
-        ],
-      ),
-      throwsA(
-        predicate((error) {
-          expect(error, const TypeMatcher<SassException>());
-          expect(
-            error.toString(),
-            contains("uses a scheme declared as non-canonical"),
-          );
-          return true;
-        }),
-      ),
-    );
+  group("throws an error if the importer returns a canonical URL that", () {
+    test("is relative", () {
+      expect(
+        () => compileString(
+          '@use "orange";',
+          importers: [TestImporter(expectAsync1((url) => url), neverCalled)],
+        ),
+        throwsA(
+          predicate((error) {
+            expect(error, const TypeMatcher<SassException>());
+            expect(error.toString(), contains("which is relative"));
+            return true;
+          }),
+        ),
+      );
+    });
+
+    test("has a non-canonical scheme", () {
+      expect(
+        () => compileString(
+          '@use "orange";',
+          importers: [
+            TestImporter(
+              expectAsync1((url) => Uri.parse("u:$url")),
+              (_) => ImporterResult('', syntax: .scss),
+              nonCanonicalSchemes: {'u'},
+            ),
+          ],
+        ),
+        throwsA(
+          predicate((error) {
+            expect(error, const TypeMatcher<SassException>());
+            expect(
+              error.toString(),
+              contains("uses a scheme declared as non-canonical"),
+            );
+            return true;
+          }),
+        ),
+      );
+    });
   });
 
   test("uses an importer's source map URL", () {
-    var result = compileStringToResult(
+    var result = compileString(
       '@use "orange";',
       importers: [
         TestImporter((url) => Uri.parse("u:$url"), (url) {
@@ -294,7 +273,7 @@ void main() {
           return ImporterResult(
             '.$color {color: $color}',
             sourceMapUrl: Uri.parse("u:blue"),
-            indented: false,
+            syntax: .scss,
           );
         }),
       ],
@@ -305,12 +284,12 @@ void main() {
   });
 
   test("uses a data: source map URL if the importer doesn't provide one", () {
-    var result = compileStringToResult(
+    var result = compileString(
       '@use "orange";',
       importers: [
         TestImporter((url) => Uri.parse("u:$url"), (url) {
           var color = url.path;
-          return ImporterResult('.$color {color: $color}', indented: false);
+          return ImporterResult('.$color {color: $color}', syntax: .scss);
         }),
       ],
       sourceMap: true,
@@ -430,9 +409,9 @@ void main() {
         '@use "orange";',
         importer: TestImporter((url) => Uri.parse("u:$url"), (url) {
           var color = url.path;
-          return ImporterResult('.$color {color: $color}', indented: false);
+          return ImporterResult('.$color {color: $color}', syntax: .scss);
         }),
-      );
+      ).css;
 
       expect(css, equals(".orange {\n  color: orange;\n}"));
     });
@@ -441,10 +420,10 @@ void main() {
       var css = compileString(
         '@use "baz/qux";',
         importer: TestImporter((url) => url.resolve("bang"), (url) {
-          return ImporterResult('a {result: "${url.path}"}', indented: false);
+          return ImporterResult('a {result: "${url.path}"}', syntax: .scss);
         }),
         url: Uri.parse("u:foo/bar"),
-      );
+      ).css;
 
       expect(css, equals('a {\n  result: "foo/baz/bang";\n}'));
     });
@@ -459,10 +438,10 @@ void main() {
         importers: [
           TestImporter((url) => url, (url) {
             var color = url.path;
-            return ImporterResult('.$color {color: $color}', indented: false);
+            return ImporterResult('.$color {color: $color}', syntax: .scss);
           }),
         ],
-      );
+      ).css;
 
       expect(css, equals(".orange {\n  color: orange;\n}"));
     });
@@ -477,14 +456,14 @@ void main() {
         importers: [
           TestImporter((url) => url, (url) {
             if (url.path == "midstream") {
-              return ImporterResult("@use 'orange';", indented: false);
+              return ImporterResult("@use 'orange';", syntax: .scss);
             } else {
               var color = url.path;
-              return ImporterResult('.$color {color: $color}', indented: false);
+              return ImporterResult('.$color {color: $color}', syntax: .scss);
             }
           }),
         ],
-      );
+      ).css;
 
       expect(css, equals(".orange {\n  color: orange;\n}"));
     });

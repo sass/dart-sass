@@ -4,13 +4,14 @@
 
 import 'package:charcode/charcode.dart';
 import 'package:meta/meta.dart';
-import 'package:sass/src/exception.dart';
 import 'package:string_scanner/string_scanner.dart';
 
+import '../exception.dart';
 import '../parse/parser.dart';
 import '../util/nullable.dart';
 import 'character.dart';
 
+@internal
 extension StringExtension on String {
   /// Returns a minimally-escaped CSS identifiers whose contents evaluates to
   /// [text].

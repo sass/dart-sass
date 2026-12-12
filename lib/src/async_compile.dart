@@ -5,6 +5,7 @@
 import 'dart:convert';
 
 import 'package:cli_pkg/js.dart';
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 
 import 'ast/sass.dart';
@@ -13,7 +14,6 @@ import 'callable.dart';
 import 'compile_result.dart';
 import 'deprecation.dart';
 import 'importer.dart';
-import 'importer/legacy_node.dart';
 import 'importer/no_op.dart';
 import 'io.dart';
 import 'logger.dart';
@@ -25,15 +25,12 @@ import 'visitor/serialize.dart';
 
 /// Like [compileAsync] in `lib/sass.dart`, but provides more options to support
 /// the node-sass compatible API and the executable.
-///
-/// If both `importCache` and `nodeImporter` are provided, the importers in
-/// `importCache` will be evaluated before `nodeImporter`.
+@internal
 Future<CompileResult> compileAsync(
   String path, {
   Syntax? syntax,
   Logger? logger,
   AsyncImportCache? importCache,
-  NodeImporter? nodeImporter,
   Iterable<AsyncCallable>? functions,
   OutputStyle? style,
   bool useSpaces = true,
@@ -59,28 +56,22 @@ Future<CompileResult> compileAsync(
   // If the syntax is different than the importer would default to, we have to
   // parse the file manually and we can't store it in the cache.
   Stylesheet? stylesheet;
-  if (nodeImporter == null &&
-      (syntax == null || syntax == Syntax.forPath(path))) {
+  if (syntax == null || syntax == Syntax.forPath(path)) {
     importCache ??= AsyncImportCache.none();
     stylesheet = (await importCache.importCanonical(
-      FilesystemImporter.cwd,
+      FilesystemImporter.noLoadPath,
       p.toUri(canonicalize(path)),
       originalUrl: p.toUri(path),
     ))!;
   } else {
-    stylesheet = Stylesheet.parse(
-      readFile(path),
-      syntax ?? Syntax.forPath(path),
-      url: p.toUri(path),
-    );
+    stylesheet = Stylesheet.parse(readFile(path), syntax, url: p.toUri(path));
   }
 
   var result = await _compileStylesheet(
     stylesheet,
     logger,
     importCache,
-    nodeImporter,
-    FilesystemImporter.cwd,
+    FilesystemImporter.noLoadPath,
     functions,
     style,
     useSpaces,
@@ -91,20 +82,18 @@ Future<CompileResult> compileAsync(
     charset,
   );
 
-  deprecationLogger.summarize(js: nodeImporter != null);
+  deprecationLogger.summarize(js: false);
   return result;
 }
 
 /// Like [compileStringAsync] in `lib/sass.dart`, but provides more options to
 /// support the node-sass compatible API.
-///
-/// At most one of `importCache` and `nodeImporter` may be provided at once.
+@internal
 Future<CompileResult> compileStringAsync(
   String source, {
   Syntax? syntax,
   Logger? logger,
   AsyncImportCache? importCache,
-  NodeImporter? nodeImporter,
   Iterable<AsyncImporter>? importers,
   Iterable<String>? loadPaths,
   AsyncImporter? importer,
@@ -131,24 +120,23 @@ Future<CompileResult> compileStringAsync(
         limitRepetition: !verbose,
       )..validate();
 
-  var stylesheet = Stylesheet.parse(source, syntax ?? .scss, url: url);
-
-  if (stylesheet.span.sourceUrl case Uri(scheme: '')
-      when nodeImporter == null) {
-    deprecationLogger.warnForDeprecation(
-      .compileStringRelativeUrl,
-      'Passing a relative `url` argument (${stylesheet.span.sourceUrl}) to '
-      'compileString() or related functions is deprecated and will be an error '
-      'in Dart Sass 2.0.0.',
+  var parsedUrl = switch (url) {
+    String string => Uri.parse(string),
+    _ => url as Uri?,
+  };
+  if (parsedUrl?.scheme == '') {
+    throw ArgumentError(
+      'The `url` argument ($url) to compileString() and related functions must '
+      'be an absolute, canonical URL.',
     );
   }
+  var stylesheet = Stylesheet.parse(source, syntax ?? .scss, url: parsedUrl);
 
   var result = await _compileStylesheet(
     stylesheet,
     logger,
     importCache,
-    nodeImporter,
-    importer ?? (isBrowser ? NoOpImporter() : FilesystemImporter.cwd),
+    importer ?? (isBrowser ? NoOpImporter() : FilesystemImporter.noLoadPath),
     functions,
     style,
     useSpaces,
@@ -159,7 +147,7 @@ Future<CompileResult> compileStringAsync(
     charset,
   );
 
-  deprecationLogger.summarize(js: nodeImporter != null);
+  deprecationLogger.summarize(js: false);
   return result;
 }
 
@@ -170,7 +158,6 @@ Future<CompileResult> _compileStylesheet(
   Stylesheet stylesheet,
   Logger? logger,
   AsyncImportCache? importCache,
-  NodeImporter? nodeImporter,
   AsyncImporter importer,
   Iterable<AsyncCallable>? functions,
   OutputStyle? style,
@@ -181,18 +168,9 @@ Future<CompileResult> _compileStylesheet(
   bool sourceMap,
   bool charset,
 ) async {
-  if (nodeImporter != null) {
-    logger?.warnForDeprecation(
-      .legacyJsApi,
-      'The legacy JS API is deprecated and will be removed in '
-      'Dart Sass 2.0.0.\n\n'
-      'More info: https://sass-lang.com/d/legacy-js-api',
-    );
-  }
   var evaluateResult = await evaluateAsync(
     stylesheet,
     importCache: importCache,
-    nodeImporter: nodeImporter,
     importer: importer,
     functions: functions,
     logger: logger,

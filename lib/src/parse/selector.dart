@@ -35,7 +35,8 @@ final selectorPseudoElements = {"slotted"};
 ///
 /// This class is largely duplicated between here and [SelectorParser]. Most
 /// changes here should be mirrored there and vice versa.
-class SelectorParser(
+@internal
+final class SelectorParser(
   super.contents, {
   super.url,
   super.interpolationMap,
@@ -95,10 +96,18 @@ class SelectorParser(
   }
 
   /// Consumes a selector list.
-  SelectorList _selectorList() {
+  SelectorList _selectorList({
+    bool allowLeadingCombinator = true,
+    bool allowTrailingCombinator = true,
+  }) {
     var start = scanner.state;
     var previousLine = scanner.line;
-    var components = <ComplexSelector>[_complexSelector()];
+    var components = <ComplexSelector>[
+      _complexSelector(
+        allowLeadingCombinator: allowLeadingCombinator,
+        allowTrailingCombinator: allowTrailingCombinator,
+      ),
+    ];
 
     _whitespace();
     while (scanner.scanChar($comma)) {
@@ -108,7 +117,13 @@ class SelectorParser(
 
       var lineBreak = scanner.line != previousLine;
       if (lineBreak) previousLine = scanner.line;
-      components.add(_complexSelector(lineBreak: lineBreak));
+      components.add(
+        _complexSelector(
+          allowLeadingCombinator: allowLeadingCombinator,
+          allowTrailingCombinator: allowTrailingCombinator,
+          lineBreak: lineBreak,
+        ),
+      );
     }
 
     return SelectorList(components, spanFrom(start).trimRight());
@@ -116,16 +131,24 @@ class SelectorParser(
 
   /// Consumes a complex selector.
   ///
+  /// If [allowLeadingCombinator] or [allowTrailingCombinator] is false, leading
+  /// or trailing combinators will be syntax errors, respectively. Both are
+  /// allowed by default.
+  ///
   /// If [lineBreak] is `true`, that indicates that there was a line break
   /// before this selector.
-  ComplexSelector _complexSelector({bool lineBreak = false}) {
+  ComplexSelector _complexSelector({
+    bool allowLeadingCombinator = true,
+    bool allowTrailingCombinator = true,
+    bool lineBreak = false,
+  }) {
     var start = scanner.state;
 
     var componentStart = scanner.state;
     CompoundSelector? lastCompound;
-    var combinators = <CssValue<Combinator>>[];
+    CssValue<Combinator>? combinator;
 
-    List<CssValue<Combinator>>? initialCombinators;
+    CssValue<Combinator>? leadingCombinator;
     var components = <ComplexSelectorComponent>[];
 
     loop:
@@ -134,23 +157,24 @@ class SelectorParser(
       _whitespace();
       var consumedWhitespace = scanner.position != beforeWhitespace;
 
+      var allowCombinator =
+          combinator == null &&
+          (allowLeadingCombinator || lastCompound != null);
       switch (scanner.peekChar()) {
-        case $plus:
+        case $plus when allowCombinator:
           var combinatorStart = scanner.state;
           scanner.readChar();
-          combinators.add(CssValue(.nextSibling, spanFrom(combinatorStart)));
+          combinator = CssValue(.nextSibling, spanFrom(combinatorStart));
 
-        case $gt:
+        case $gt when allowCombinator:
           var combinatorStart = scanner.state;
           scanner.readChar();
-          combinators.add(CssValue(.child, spanFrom(combinatorStart)));
+          combinator = CssValue(.child, spanFrom(combinatorStart));
 
-        case $tilde:
+        case $tilde when allowCombinator:
           var combinatorStart = scanner.state;
           scanner.readChar();
-          combinators.add(
-            CssValue(.followingSibling, spanFrom(combinatorStart)),
-          );
+          combinator = CssValue(.followingSibling, spanFrom(combinatorStart));
 
         case null:
           break loop;
@@ -168,20 +192,20 @@ class SelectorParser(
             components.add(
               ComplexSelectorComponent(
                 lastCompound,
-                combinators,
                 spanFrom(componentStart).trimRight(),
+                combinator: combinator,
               ),
             );
-          } else if (combinators.isNotEmpty) {
-            assert(initialCombinators == null);
-            initialCombinators = combinators;
+          } else if (combinator != null) {
+            assert(leadingCombinator == null);
+            leadingCombinator = combinator;
             componentStart = scanner.state;
           }
 
           var nextCompound = _compoundSelector();
 
           if (lastCompound != null &&
-              combinators.isEmpty &&
+              combinator == null &&
               !consumedWhitespace) {
             _logger.warnForDeprecation(
               .adjacentCompounds,
@@ -196,7 +220,7 @@ class SelectorParser(
           }
 
           lastCompound = nextCompound;
-          combinators = [];
+          combinator = null;
           if (scanner.peekChar() == $ampersand) {
             scanner.error(
               '"&" may only used at the beginning of a compound selector.',
@@ -208,26 +232,26 @@ class SelectorParser(
       }
     }
 
-    if (combinators.isNotEmpty && _plainCss) {
+    if (combinator != null && (_plainCss || !allowTrailingCombinator)) {
       scanner.error("expected selector.");
     } else if (lastCompound != null) {
       components.add(
         ComplexSelectorComponent(
           lastCompound,
-          combinators,
           spanFrom(componentStart).trimRight(),
+          combinator: combinator,
         ),
       );
-    } else if (combinators.isNotEmpty) {
-      initialCombinators = combinators;
+    } else if (combinator != null) {
+      leadingCombinator = combinator;
     } else {
       scanner.error("expected selector.");
     }
 
     return ComplexSelector(
-      initialCombinators ?? const [],
       components,
       spanFrom(start).trimRight(),
+      leadingCombinator: leadingCombinator,
       lineBreak: lineBreak,
     );
   }
@@ -427,12 +451,18 @@ class SelectorParser(
     SelectorList? selector;
     if (element) {
       if (selectorPseudoElements.contains(unvendored)) {
-        selector = _selectorList();
+        selector = _selectorList(
+          allowLeadingCombinator: false,
+          allowTrailingCombinator: false,
+        );
       } else {
         argument = declarationValue(allowEmpty: true);
       }
     } else if (selectorPseudoClasses.contains(unvendored)) {
-      selector = _selectorList();
+      selector = _selectorList(
+        allowLeadingCombinator: equalsIgnoreCase(name, 'has'),
+        allowTrailingCombinator: false,
+      );
     } else if (unvendored == "nth-child" || unvendored == "nth-last-child") {
       argument = _aNPlusB();
       _whitespace();
@@ -441,7 +471,10 @@ class SelectorParser(
         argument += " of";
         _whitespace();
 
-        selector = _selectorList();
+        selector = _selectorList(
+          allowLeadingCombinator: false,
+          allowTrailingCombinator: false,
+        );
       }
     } else {
       argument = declarationValue(allowEmpty: true).trimRight();

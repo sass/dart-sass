@@ -11,8 +11,8 @@ import '../number.dart';
 /// [UnitlessSassNumber]s or [SingleUnitSassNumber]s.
 ///
 /// {@category Value}
-@sealed
-class ComplexSassNumber._(
+@internal
+final class ComplexSassNumber._(
   super.value,
   final List<String> _numeratorUnits,
   final List<String> _denominatorUnits, [
@@ -59,11 +59,4 @@ class ComplexSassNumber._(
   @override
   SassNumber withValue(num value) =>
       ComplexSassNumber._(value.toDouble(), numeratorUnits, denominatorUnits);
-
-  @override
-  SassNumber withSlash(SassNumber numerator, SassNumber denominator) =>
-      ComplexSassNumber._(value, numeratorUnits, denominatorUnits, (
-        numerator,
-        denominator,
-      ));
 }

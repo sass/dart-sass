@@ -7,7 +7,7 @@ import 'dart:js_util';
 import 'package:js/js.dart';
 import 'package:node_interop/js.dart';
 
-import '../../evaluation_context.dart';
+import '../../util/nullable.dart';
 import '../../value.dart';
 import '../immutable.dart';
 import '../reflection.dart';
@@ -20,133 +20,45 @@ final JSClass colorClass = () {
     _ConstructionOptions options,
   ) {
     var constructionSpace = _constructionSpace(options);
-    switch (constructionSpace) {
-      case .rgb:
-        _checkNullAlphaDeprecation(options);
-        return SassColor.rgb(
-          options.red,
-          options.green,
-          options.blue,
-          _handleUndefinedAlpha(options.alpha),
-        );
-
-      case .hsl:
-        _checkNullAlphaDeprecation(options);
-        return SassColor.hsl(
-          options.hue,
-          options.saturation,
-          options.lightness,
-          _handleUndefinedAlpha(options.alpha),
-        );
-
-      case .hwb:
-        _checkNullAlphaDeprecation(options);
-        return SassColor.hwb(
-          options.hue,
-          options.whiteness,
-          options.blackness,
-          _handleUndefinedAlpha(options.alpha),
-        );
-
-      case .lab:
-        return SassColor.lab(
-          options.lightness,
-          options.a,
-          options.b,
-          _handleUndefinedAlpha(options.alpha),
-        );
-      case .oklab:
-        return SassColor.oklab(
-          options.lightness,
-          options.a,
-          options.b,
-          _handleUndefinedAlpha(options.alpha),
-        );
-
-      case .lch:
-        return SassColor.lch(
-          options.lightness,
-          options.chroma,
-          options.hue,
-          _handleUndefinedAlpha(options.alpha),
-        );
-      case .oklch:
-        return SassColor.oklch(
-          options.lightness,
-          options.chroma,
-          options.hue,
-          _handleUndefinedAlpha(options.alpha),
-        );
-
-      case .srgb:
-        return SassColor.srgb(
-          options.red,
-          options.green,
-          options.blue,
-          _handleUndefinedAlpha(options.alpha),
-        );
-      case .srgbLinear:
-        return SassColor.srgbLinear(
-          options.red,
-          options.green,
-          options.blue,
-          _handleUndefinedAlpha(options.alpha),
-        );
-      case .displayP3:
-        return SassColor.displayP3(
-          options.red,
-          options.green,
-          options.blue,
-          _handleUndefinedAlpha(options.alpha),
-        );
-      case .displayP3Linear:
-        return SassColor.displayP3Linear(
-          options.red,
-          options.green,
-          options.blue,
-          _handleUndefinedAlpha(options.alpha),
-        );
-      case .a98Rgb:
-        return SassColor.a98Rgb(
-          options.red,
-          options.green,
-          options.blue,
-          _handleUndefinedAlpha(options.alpha),
-        );
-      case .prophotoRgb:
-        return SassColor.prophotoRgb(
-          options.red,
-          options.green,
-          options.blue,
-          _handleUndefinedAlpha(options.alpha),
-        );
-      case .rec2020:
-        return SassColor.rec2020(
-          options.red,
-          options.green,
-          options.blue,
-          _handleUndefinedAlpha(options.alpha),
-        );
+    var alpha = _handleUndefinedAlpha(options.alpha);
+    SassColor color = switch (constructionSpace) {
+      .rgb => .rgb(options.red, options.green, options.blue, alpha),
+      .hsl => .hsl(options.hue, options.saturation, options.lightness, alpha),
+      .hwb => .hwb(options.hue, options.whiteness, options.blackness, alpha),
+      .lab => .lab(options.lightness, options.a, options.b, alpha),
+      .oklab => .oklab(options.lightness, options.a, options.b, alpha),
+      .lch => .lch(options.lightness, options.chroma, options.hue, alpha),
+      .oklch => .oklch(options.lightness, options.chroma, options.hue, alpha),
+      .srgb => .srgb(options.red, options.green, options.blue, alpha),
+      .srgbLinear => .srgbLinear(
+        options.red,
+        options.green,
+        options.blue,
+        alpha,
+      ),
+      .displayP3 => .displayP3(options.red, options.green, options.blue, alpha),
+      .displayP3Linear => .displayP3Linear(
+        options.red,
+        options.green,
+        options.blue,
+        alpha,
+      ),
+      .a98Rgb => .a98Rgb(options.red, options.green, options.blue, alpha),
+      .prophotoRgb => .prophotoRgb(
+        options.red,
+        options.green,
+        options.blue,
+        alpha,
+      ),
+      .rec2020 => .rec2020(options.red, options.green, options.blue, alpha),
 
       // `xyz` name is mapped to `xyzD65` space.
-      case .xyzD50:
-        return SassColor.xyzD50(
-          options.x,
-          options.y,
-          options.z,
-          _handleUndefinedAlpha(options.alpha),
-        );
-      case .xyzD65:
-        return SassColor.xyzD65(
-          options.x,
-          options.y,
-          options.z,
-          _handleUndefinedAlpha(options.alpha),
-        );
+      .xyzD50 => .xyzD50(options.x, options.y, options.z, alpha),
+      .xyzD65 => .xyzD65(options.x, options.y, options.z, alpha),
 
-      default:
-        throw "Unreachable";
-    }
+      _ => throw "Unreachable",
+    };
+    return color;
   });
 
   jsClass.defineMethods({
@@ -172,36 +84,7 @@ final JSClass colorClass = () {
       _ChannelOptions? options,
     ]) => _toSpace(self, options?.space).isChannelPowerless(channel),
     'change': (SassColor self, _ConstructionOptions options) {
-      var spaceSetExplicitly = options.space != null;
-      var space = spaceSetExplicitly
-          ? ColorSpace.fromName(options.space!)
-          : self.space;
-
-      if (self.isLegacy && !spaceSetExplicitly) {
-        if (hasProperty(options, 'whiteness') ||
-            hasProperty(options, 'blackness')) {
-          space = .hwb;
-        } else if (hasProperty(options, 'hue') && self.space == .hwb) {
-          space = .hwb;
-        } else if (hasProperty(options, 'hue') ||
-            hasProperty(options, 'saturation') ||
-            hasProperty(options, 'lightness')) {
-          space = .hsl;
-        } else if (hasProperty(options, 'red') ||
-            hasProperty(options, 'green') ||
-            hasProperty(options, 'blue')) {
-          space = .rgb;
-        }
-        if (space != self.space) {
-          warnForDeprecation(
-            "Changing a channel not in this color's space without explicitly specifying "
-            "the `space` option is deprecated."
-            "\n"
-            "More info: https://sass-lang.com/d/color-4-api",
-            .color4Api,
-          );
-        }
-      }
+      var space = options.space.andThen(ColorSpace.fromName) ?? self.space;
 
       for (final key in objectKeys(options)) {
         if (['alpha', 'space'].contains(key)) continue;
@@ -219,7 +102,7 @@ final JSClass colorClass = () {
       }
 
       switch (space) {
-        case .hsl when spaceSetExplicitly:
+        case .hsl:
           changedColor = SassColor.hsl(
             changedValue('hue'),
             changedValue('saturation'),
@@ -228,26 +111,7 @@ final JSClass colorClass = () {
           );
           break;
 
-        case .hsl:
-          if (isNull(options.hue)) {
-            _emitColor4ApiNullDeprecation('hue');
-          } else if (isNull(options.saturation)) {
-            _emitColor4ApiNullDeprecation('saturation');
-          } else if (isNull(options.lightness)) {
-            _emitColor4ApiNullDeprecation('lightness');
-          }
-          if (isNull(options.alpha)) {
-            _emitNullAlphaDeprecation();
-          }
-          changedColor = SassColor.hsl(
-            options.hue ?? color.channel('hue'),
-            options.saturation ?? color.channel('saturation'),
-            options.lightness ?? color.channel('lightness'),
-            options.alpha ?? color.channel('alpha'),
-          );
-          break;
-
-        case .hwb when spaceSetExplicitly:
+        case .hwb:
           changedColor = SassColor.hwb(
             changedValue('hue'),
             changedValue('whiteness'),
@@ -256,49 +120,12 @@ final JSClass colorClass = () {
           );
           break;
 
-        case .hwb:
-          if (isNull(options.hue)) {
-            _emitColor4ApiNullDeprecation('hue');
-          } else if (isNull(options.whiteness)) {
-            _emitColor4ApiNullDeprecation('whiteness');
-          } else if (isNull(options.blackness)) {
-            _emitColor4ApiNullDeprecation('blackness');
-          }
-          if (isNull(options.alpha)) _emitNullAlphaDeprecation();
-          changedColor = SassColor.hwb(
-            options.hue ?? color.channel('hue'),
-            options.whiteness ?? color.channel('whiteness'),
-            options.blackness ?? color.channel('blackness'),
-            options.alpha ?? color.channel('alpha'),
-          );
-
-          break;
-
-        case .rgb when spaceSetExplicitly:
+        case .rgb:
           changedColor = SassColor.rgb(
             changedValue('red'),
             changedValue('green'),
             changedValue('blue'),
             changedValue('alpha'),
-          );
-          break;
-
-        case .rgb:
-          if (isNull(options.red)) {
-            _emitColor4ApiNullDeprecation('red');
-          } else if (isNull(options.green)) {
-            _emitColor4ApiNullDeprecation('green');
-          } else if (isNull(options.blue)) {
-            _emitColor4ApiNullDeprecation('blue');
-          }
-          if (isNull(options.alpha)) {
-            _emitNullAlphaDeprecation();
-          }
-          changedColor = SassColor.rgb(
-            options.red ?? color.channel('red'),
-            options.green ?? color.channel('green'),
-            options.blue ?? color.channel('blue'),
-            options.alpha ?? color.channel('alpha'),
           );
           break;
 
@@ -441,38 +268,6 @@ final JSClass colorClass = () {
   });
 
   jsClass.defineGetters({
-    'red': (SassColor self) {
-      _emitColor4ApiChannelDeprecation('red');
-      return self.red;
-    },
-    'green': (SassColor self) {
-      _emitColor4ApiChannelDeprecation('green');
-      return self.green;
-    },
-    'blue': (SassColor self) {
-      _emitColor4ApiChannelDeprecation('blue');
-      return self.blue;
-    },
-    'hue': (SassColor self) {
-      _emitColor4ApiChannelDeprecation('hue');
-      return self.hue;
-    },
-    'saturation': (SassColor self) {
-      _emitColor4ApiChannelDeprecation('saturation');
-      return self.saturation;
-    },
-    'lightness': (SassColor self) {
-      _emitColor4ApiChannelDeprecation('lightness');
-      return self.lightness;
-    },
-    'whiteness': (SassColor self) {
-      _emitColor4ApiChannelDeprecation('whiteness');
-      return self.whiteness;
-    },
-    'blackness': (SassColor self) {
-      _emitColor4ApiChannelDeprecation('blackness');
-      return self.blackness;
-    },
     'alpha': (SassColor self) => self.alpha,
     'space': (SassColor self) => self.space.name,
     'isLegacy': (SassColor self) => self.isLegacy,
@@ -514,45 +309,6 @@ ColorSpace _constructionSpace(_ConstructionOptions options) {
 // Return a SassColor in a named space, or in its original space.
 SassColor _toSpace(SassColor self, String? space) {
   return self.toSpace(ColorSpace.fromName(space ?? self.space.name));
-}
-
-// If alpha is explicitly null and space is not set, emit deprecation.
-void _checkNullAlphaDeprecation(_ConstructionOptions options) {
-  if (!isUndefined(options.alpha) &&
-      identical(options.alpha, null) &&
-      identical(options.space, null)) {
-    _emitNullAlphaDeprecation();
-  }
-}
-
-// Warn users about null-alpha deprecation.
-void _emitNullAlphaDeprecation() {
-  warnForDeprecation(
-    "Passing `alpha: null` without setting `space` is deprecated."
-    "\n"
-    "More info: https://sass-lang.com/d/null-alpha",
-    .nullAlpha,
-  );
-}
-
-// Warn users about `null` channel values without setting `space`.
-void _emitColor4ApiNullDeprecation(String name) {
-  warnForDeprecation(
-    "Passing `$name: null` without setting `space` is deprecated."
-    "\n"
-    "More info: https://sass-lang.com/d/color-4-api",
-    .color4Api,
-  );
-}
-
-// Warn users about legacy color channel getters.
-void _emitColor4ApiChannelDeprecation(String name) {
-  warnForDeprecation(
-    "$name is deprecated, use `channel` instead."
-    "\n"
-    "More info: https://sass-lang.com/d/color-4-api",
-    .color4Api,
-  );
 }
 
 @JS()

@@ -7,8 +7,7 @@ import 'package:meta/meta.dart';
 /// Metadata about a single channel in a known color space.
 ///
 /// {@category Value}
-@sealed
-class const ColorChannel(
+final class const ColorChannel(
   /// The channel's name.
   final String name, {
 
@@ -53,8 +52,7 @@ class const ColorChannel(
 /// Metadata about a color channel with a linear (as opposed to polar) value.
 ///
 /// {@category Value}
-@sealed
-class const LinearChannel(
+final class const LinearChannel(
   super.name,
 
   /// The channel's minimum value.

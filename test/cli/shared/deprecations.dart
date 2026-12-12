@@ -117,58 +117,15 @@ void sharedTests(
 
     group("silences", () {
       group("a parse-time deprecation", () {
-        setUp(
-          () => d.file("test.scss", "@if true {} @elseif false {}").create(),
-        );
-
-        test("in immediate mode", () async {
-          var sass = await runSass([
-            "--silence-deprecation=elseif",
-            "test.scss",
-          ]);
-          expect(sass.stderr, emitsDone);
-          await sass.shouldExit(0);
-        });
-
-        test("in watch mode", () async {
-          var sass = await runSass([
-            "--watch",
-            "--poll",
-            "--silence-deprecation=elseif",
-            "test.scss:out.css",
-          ]);
-          expect(sass.stderr, emitsDone);
-
-          await expectLater(
-            sass.stdout,
-            emitsThrough(endsWith('Compiled test.scss to out.css.')),
-          );
-          await sass.kill();
-        });
-
-        test("in repl mode", () async {
-          var sass = await runSass([
-            "--interactive",
-            "--silence-deprecation=strict-unary",
-          ]);
-          expect(sass.stderr, emitsDone);
-          sass.stdin.writeln("4 -(5)");
-          await expectLater(sass.stdout, emitsInOrder([">> 4 -(5)", "-1"]));
-          await sass.kill();
-        });
+        // TODO: Test this again once new deprecations are added post-2.0.0.
       });
 
       group("an evaluation-time deprecation", () {
-        setUp(
-          () => d.file("test.scss", """
-            @use 'sass:math';
-            a {b: math.random(1px)}
-          """).create(),
-        );
+        setUp(() => d.file("test.scss", "a {b: nth(1 2 3, 1)}").create());
 
         test("in immediate mode", () async {
           var sass = await runSass([
-            "--silence-deprecation=function-units",
+            "--silence-deprecation=global-builtin",
             "test.scss",
           ]);
           expect(sass.stderr, emitsDone);
@@ -179,7 +136,7 @@ void sharedTests(
           var sass = await runSass([
             "--watch",
             "--poll",
-            "--silence-deprecation=function-units",
+            "--silence-deprecation=global-builtin",
             "test.scss:out.css",
           ]);
           expect(sass.stderr, emitsDone);
@@ -194,15 +151,13 @@ void sharedTests(
         test("in repl mode", () async {
           var sass = await runSass([
             "--interactive",
-            "--silence-deprecation=function-units",
+            "--silence-deprecation=global-builtin",
           ]);
           expect(sass.stderr, emitsDone);
-          sass.stdin.writeln("@use 'sass:math'");
-          await expectLater(sass.stdout, emits(">> @use 'sass:math'"));
-          sass.stdin.writeln("math.random(1px)");
+          sass.stdin.writeln("nth(1 2 3, 1)");
           await expectLater(
             sass.stdout,
-            emitsInOrder([">> math.random(1px)", "1"]),
+            emitsInOrder([">> nth(1 2 3, 1)", "1"]),
           );
           await sass.kill();
         });
@@ -234,8 +189,8 @@ void sharedTests(
 
       test("for a silent deprecation", () async {
         var sass = await runSass([
-          "--fatal-deprecation=elseif",
-          "--silence-deprecation=elseif",
+          "--fatal-deprecation=if-function",
+          "--silence-deprecation=if-function",
           "test.scss",
         ]);
         expect(sass.stderr, emits(contains("Ignoring setting to silence")));
@@ -246,8 +201,8 @@ void sharedTests(
         var sass = await runSass([
           "--watch",
           "--poll",
-          "--fatal-deprecation=elseif",
-          "--silence-deprecation=elseif",
+          "--fatal-deprecation=if-function",
+          "--silence-deprecation=if-function",
           "test.scss:out.css",
         ]);
         expect(sass.stderr, emits(contains("Ignoring setting to silence")));
@@ -262,8 +217,8 @@ void sharedTests(
       test("in repl mode", () async {
         var sass = await runSass([
           "--interactive",
-          "--fatal-deprecation=elseif",
-          "--silence-deprecation=elseif",
+          "--fatal-deprecation=if-function",
+          "--silence-deprecation=if-function",
         ]);
         await expectLater(
           sass.stderr,
@@ -338,76 +293,15 @@ void sharedTests(
       });
 
       group("a parse-time deprecation", () {
-        setUp(
-          () => d.file("test.scss", "@if true {} @elseif false {}").create(),
-        );
-
-        test("in immediate mode", () async {
-          var sass = await runSass(["--fatal-deprecation=elseif", "test.scss"]);
-          expect(sass.stderr, emits(startsWith("Error: ")));
-          await sass.shouldExit(65);
-        });
-
-        test("enabled via dart-sass-2", () async {
-          var sass = await runSass([
-            "--fatal-deprecation=dart-sass-2",
-            "test.scss",
-          ]);
-          expect(sass.stderr, emits(startsWith("Error: ")));
-          await sass.shouldExit(65);
-        });
-
-        test("in watch mode", () async {
-          var sass = await runSass([
-            "--watch",
-            "--poll",
-            "--fatal-deprecation=elseif",
-            "test.scss:out.css",
-          ]);
-          await expectLater(sass.stderr, emits(startsWith("Error: ")));
-          await expectLater(
-            sass.stdout,
-            emitsInOrder([
-              "Sass is watching for changes. Press Ctrl-C to stop.",
-              "",
-            ]),
-          );
-          await sass.kill();
-        });
-
-        test("in repl mode", () async {
-          var sass = await runSass([
-            "--interactive",
-            "--fatal-deprecation=strict-unary",
-          ]);
-          sass.stdin.writeln("4 -(5)");
-          await expectLater(
-            sass.stdout,
-            emitsInOrder([
-              ">> 4 -(5)",
-              emitsThrough(startsWith("Error: ")),
-              emitsThrough(contains("Remove this setting")),
-            ]),
-          );
-
-          // Verify that there's no output written for the previous line.
-          sass.stdin.writeln("1");
-          await expectLater(sass.stdout, emitsInOrder([">> 1", "1"]));
-          await sass.kill();
-        });
+        // TODO: Test this again once new deprecations are added post-2.0.0.
       });
 
       group("an evaluation-time deprecation", () {
-        setUp(
-          () => d.file("test.scss", """
-            @use 'sass:math';
-            a {b: math.random(1px)}
-          """).create(),
-        );
+        setUp(() => d.file("test.scss", "a {b: nth(1 2 3, 1)}").create());
 
         test("in immediate mode", () async {
           var sass = await runSass([
-            "--fatal-deprecation=function-units",
+            "--fatal-deprecation=global-builtin",
             "test.scss",
           ]);
           expect(sass.stderr, emits(startsWith("Error: ")));
@@ -418,7 +312,7 @@ void sharedTests(
           var sass = await runSass([
             "--watch",
             "--poll",
-            "--fatal-deprecation=function-units",
+            "--fatal-deprecation=global-builtin",
             "test.scss:out.css",
           ]);
           await expectLater(sass.stderr, emits(startsWith("Error: ")));
@@ -435,15 +329,13 @@ void sharedTests(
         test("in repl mode", () async {
           var sass = await runSass([
             "--interactive",
-            "--fatal-deprecation=function-units",
+            "--fatal-deprecation=global-builtin",
           ]);
-          sass.stdin.writeln("@use 'sass:math'");
-          await expectLater(sass.stdout, emits(">> @use 'sass:math'"));
-          sass.stdin.writeln("math.random(1px)");
+          sass.stdin.writeln("nth(1 2 3, 1)");
           await expectLater(
             sass.stdout,
             emitsInOrder([
-              ">> math.random(1px)",
+              ">> nth(1 2 3, 1)",
               emitsThrough(startsWith("Error: ")),
               emitsThrough(contains("Remove this setting")),
             ]),
@@ -465,12 +357,12 @@ void sharedTests(
 
         test("in immediate mode", () async {
           var sass = await runSass([
-            "--future-deprecation=function-units",
+            "--future-deprecation=global-builtin",
             "test.scss",
           ]);
           expect(
             sass.stderr,
-            emits(contains("function-units is not a future deprecation")),
+            emits(contains("global-builtin is not a future deprecation")),
           );
           await sass.shouldExit(0);
         });
@@ -479,12 +371,12 @@ void sharedTests(
           var sass = await runSass([
             "--watch",
             "--poll",
-            "--future-deprecation=function-units",
+            "--future-deprecation=global-builtin",
             "test.scss:out.css",
           ]);
           expect(
             sass.stderr,
-            emits(contains("function-units is not a future deprecation")),
+            emits(contains("global-builtin is not a future deprecation")),
           );
 
           await expectLater(

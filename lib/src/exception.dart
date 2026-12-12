@@ -9,14 +9,14 @@ import 'package:stack_trace/stack_trace.dart';
 import 'package:term_glyph/term_glyph.dart' as term_glyph;
 
 import 'util/nullable.dart';
+import 'util/span.dart';
 import 'utils.dart';
 import 'value.dart';
 
 /// An exception thrown by Sass.
 ///
 /// {@category Compile}
-@sealed
-class SassException(
+final class SassException(
   super.message,
   FileSpan super.span, [
   Iterable<Uri>? loadedUrls,
@@ -34,6 +34,13 @@ class SassException(
   final Set<Uri> loadedUrls = loadedUrls == null
       ? const {}
       : Set.unmodifiable(loadedUrls);
+
+  /// Creates a copy of this exception associated with the given [message].
+  ///
+  /// @nodoc
+  @internal
+  SassException withMessage(String message) =>
+      SassFormatException(message, span, loadedUrls);
 
   /// Converts this to a [MultiSpanSassException] with the additional [span] and
   /// [label].
@@ -55,6 +62,11 @@ class SassException(
   @internal
   SassException withLoadedUrls(Iterable<Uri> loadedUrls) =>
       SassException(message, span, loadedUrls);
+
+  /// Returns whether any of the spans associated with this exception exactly
+  /// match [span].
+  @internal
+  bool hasSpan(FileSpan span) => this.span.equals(span);
 
   @override
   String toString({Object? color}) {
@@ -118,7 +130,7 @@ body::before {
 }
 
 /// A [SassException] that's also a [MultiSourceSpanException].
-class MultiSpanSassException(
+final class MultiSpanSassException(
   super.message,
   super.span,
   @override final String primaryLabel,
@@ -131,13 +143,36 @@ class MultiSpanSassException(
   );
 
   @override
+  @internal
+  bool hasSpan(FileSpan span) =>
+      super.hasSpan(span) || secondarySpans.keys.any((key) => key.equals(span));
+
+  /// Creates a copy of this exception with the given [message].
+  ///
+  /// @nodoc
+  @override
+  @internal
+  MultiSpanSassException withMessage(String message) =>
+      MultiSpanSassFormatException(
+        message,
+        span,
+        primaryLabel,
+        secondarySpans,
+        loadedUrls,
+      );
+
+  /// @nodoc
+  @override
+  @internal
   MultiSpanSassException withAdditionalSpan(FileSpan span, String label) =>
       MultiSpanSassException(message, this.span, primaryLabel, {
         ...secondarySpans,
         span: label,
       }, loadedUrls);
 
+  /// @nodoc
   @override
+  @internal
   MultiSpanSassRuntimeException withTrace(Trace trace) =>
       MultiSpanSassRuntimeException(
         message,
@@ -148,7 +183,9 @@ class MultiSpanSassException(
         loadedUrls,
       );
 
+  /// @nodoc
   @override
+  @internal
   MultiSpanSassException withLoadedUrls(Iterable<Uri> loadedUrls) =>
       MultiSpanSassException(
         message,
@@ -191,13 +228,21 @@ class MultiSpanSassException(
 }
 
 /// An exception thrown by Sass while evaluating a stylesheet.
-class SassRuntimeException(
+final class SassRuntimeException(
   super.message,
   super.span,
   @override final Trace trace, [
   super.loadedUrls,
 ]) extends SassException {
+  /// @nodoc
   @override
+  @internal
+  SassRuntimeException withMessage(String message) =>
+      SassRuntimeException(message, span, trace, loadedUrls);
+
+  /// @nodoc
+  @override
+  @internal
   MultiSpanSassRuntimeException withAdditionalSpan(
     FileSpan span,
     String label,
@@ -210,13 +255,15 @@ class SassRuntimeException(
     loadedUrls,
   );
 
+  /// @nodoc
   @override
+  @internal
   SassRuntimeException withLoadedUrls(Iterable<Uri> loadedUrls) =>
       SassRuntimeException(message, span, trace, loadedUrls);
 }
 
 /// A [SassRuntimeException] that's also a [MultiSpanSassException].
-class MultiSpanSassRuntimeException(
+final class MultiSpanSassRuntimeException(
   super.message,
   super.span,
   super.primaryLabel,
@@ -224,7 +271,21 @@ class MultiSpanSassRuntimeException(
   @override final Trace trace, [
   super.loadedUrls,
 ]) extends MultiSpanSassException implements SassRuntimeException {
+  /// @nodoc
+  @internal
+  MultiSpanSassRuntimeException withMessage(String message) =>
+      MultiSpanSassRuntimeException(
+        message,
+        span,
+        primaryLabel,
+        secondarySpans,
+        trace,
+        loadedUrls,
+      );
+
+  /// @nodoc
   @override
+  @internal
   MultiSpanSassRuntimeException withAdditionalSpan(
     FileSpan span,
     String label,
@@ -237,6 +298,8 @@ class MultiSpanSassRuntimeException(
     loadedUrls,
   );
 
+  /// @nodoc
+  @internal
   MultiSpanSassRuntimeException withLoadedUrls(Iterable<Uri> loadedUrls) =>
       MultiSpanSassRuntimeException(
         message,
@@ -251,8 +314,7 @@ class MultiSpanSassRuntimeException(
 /// An exception thrown when Sass parsing has failed.
 ///
 /// {@category Parsing}
-@sealed
-class SassFormatException(super.message, super.span, [super.loadedUrls])
+final class SassFormatException(super.message, super.span, [super.loadedUrls])
     extends SassException
     implements SourceSpanFormatException {
   @override
@@ -260,6 +322,12 @@ class SassFormatException(super.message, super.span, [super.loadedUrls])
 
   @override
   int get offset => span.start.offset;
+
+  /// @nodoc
+  @override
+  @internal
+  SassFormatException withMessage(String message) =>
+      SassFormatException(message, span, loadedUrls);
 
   /// @nodoc
   @override
@@ -280,8 +348,7 @@ class SassFormatException(super.message, super.span, [super.loadedUrls])
 /// A [SassFormatException] that's also a [MultiSpanFormatException].
 ///
 /// {@category Parsing}
-@sealed
-class MultiSpanSassFormatException(
+final class MultiSpanSassFormatException(
   super.message,
   super.span,
   super.primaryLabel,
@@ -295,7 +362,20 @@ class MultiSpanSassFormatException(
   @override
   int get offset => span.start.offset;
 
+  /// @nodoc
+  @internal
+  MultiSpanSassFormatException withMessage(String message) =>
+      MultiSpanSassFormatException(
+        message,
+        span,
+        primaryLabel,
+        secondarySpans,
+        loadedUrls,
+      );
+
+  /// @nodoc
   @override
+  @internal
   MultiSpanSassFormatException withAdditionalSpan(
     FileSpan span,
     String label,
@@ -304,6 +384,8 @@ class MultiSpanSassFormatException(
     span: label,
   }, loadedUrls);
 
+  /// @nodoc
+  @internal
   MultiSpanSassFormatException withLoadedUrls(Iterable<Uri> loadedUrls) =>
       MultiSpanSassFormatException(
         message,
@@ -319,7 +401,7 @@ class MultiSpanSassFormatException(
 /// This doesn't extends [SassException] because it doesn't (yet) have a
 /// [FileSpan] associated with it. It's caught by Sass's internals and converted
 /// to a [SassRuntimeException] with a source span and a stack trace.
-class SassScriptException(String message, [String? argumentName]) {
+final class SassScriptException(String message, [String? argumentName]) {
   /// The error message.
   final String message = argumentName == null
       ? message
@@ -341,7 +423,7 @@ class SassScriptException(String message, [String? argumentName]) {
 
 /// A [SassScriptException] that contains one or more additional spans to
 /// display as points of reference.
-class MultiSpanSassScriptException(
+final class MultiSpanSassScriptException(
   super.message,
 
   /// See [MultiSourceSpanException.primaryLabel].

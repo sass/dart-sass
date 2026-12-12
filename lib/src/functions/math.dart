@@ -6,6 +6,7 @@ import 'dart:collection';
 import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
+import 'package:meta/meta.dart';
 
 import '../callable.dart';
 import '../evaluation_context.dart';
@@ -15,24 +16,12 @@ import '../util/number.dart';
 import '../value.dart';
 
 /// The global definitions of Sass math functions.
+@internal
 final global = UnmodifiableListView([
   _function("abs", r"$number", (arguments) {
     var number = arguments[0].assertNumber("number");
-    if (number.hasUnit("%")) {
-      warnForDeprecation(
-        "Passing percentage units to the global abs() function is "
-        "deprecated.\n"
-        "In the future, this will emit a CSS abs() function to be resolved "
-        "by the browser.\n"
-        "To preserve current behavior: math.abs($number)"
-        "\n"
-        "To emit a CSS abs() now: abs(#{$number})\n"
-        "More info: https://sass-lang.com/d/abs-percent",
-        .absPercent,
-      );
-    } else {
-      warnForGlobalBuiltIn('math', 'abs');
-    }
+    if (number.hasUnit("%")) return SassCalculation.abs(number);
+    warnForGlobalBuiltIn('math', 'abs');
     return SassNumber.withUnits(
       number.value.abs(),
       numeratorUnits: number.numeratorUnits,
@@ -52,6 +41,7 @@ final global = UnmodifiableListView([
 ]);
 
 /// The Sass math module.
+@internal
 final module = BuiltInModule(
   "math",
   functions: <Callable>[
@@ -233,41 +223,41 @@ final _randomFunction = _function("random", r"$limit: null", (arguments) {
   if (arguments[0] == sassNull) return SassNumber(_random.nextDouble());
   var limit = arguments[0].assertNumber("limit");
 
-  if (limit.hasUnits) {
-    warnForDeprecation(
-      "math.random() will no longer ignore \$limit units ($limit) in a "
-      "future release.\n"
-      "\n"
-      "Recommendation: "
-      "math.random(math.div(\$limit, 1${limit.unitString})) * 1${limit.unitString}\n"
-      "\n"
-      "To preserve current behavior: "
-      "math.random(math.div(\$limit, 1${limit.unitString}))\n"
-      "\n"
-      "More info: https://sass-lang.com/d/function-units",
-      .functionUnits,
-    );
-  }
-
   var limitScalar = limit.assertInt("limit");
   if (limitScalar < 1) {
     throw SassScriptException("\$limit: Must be greater than 0, was $limit.");
   }
-  return SassNumber(_random.nextInt(limitScalar) + 1);
+  return SassNumber.withUnits(
+    _random.nextInt(limitScalar) + 1,
+    numeratorUnits: limit.numeratorUnits,
+    denominatorUnits: limit.denominatorUnits,
+  );
 });
 
 final _div = _function("div", r"$number1, $number2", (arguments) {
-  var number1 = arguments[0];
-  var number2 = arguments[1];
+  switch ((arguments[0], arguments[1])) {
+    case ((SassNumber number1, SassNumber number2)):
+      return number1.dividedBy(number2);
 
-  if (number1 is! SassNumber || number2 is! SassNumber) {
-    warn(
-      "math.div() will only support number arguments in a future release.\n"
-      "Use list.slash() instead for a slash separator.",
-    );
+    case ((
+      var value1 && (SassColor() || SassNumber()),
+      var value2 && (SassColor() || SassNumber()),
+    )):
+    case ((var value1 && SassModule(), var value2)):
+    case ((var value1, var value2 && SassModule())):
+      throw SassScriptException('Undefined operation "$value1 / $value2".');
+
+    case ((var value1, var value2)):
+      warn(
+        "math.div() will only support number arguments in a future release.\n"
+        "Use list.slash() instead for a slash separator.",
+      );
+
+      return SassString(
+        "${value1.toCssString()}/${value2.toCssString()}",
+        quotes: false,
+      );
   }
-
-  return number1.dividedBy(number2);
 });
 
 ///

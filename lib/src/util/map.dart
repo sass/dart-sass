@@ -2,8 +2,11 @@
 // MIT-style license that can be found in the LICENSE file or at
 // https://opensource.org/licenses/MIT.
 
+import 'package:meta/meta.dart';
+
 import 'option.dart';
 
+@internal
 extension MapExtensions<K, V> on Map<K, V> {
   /// If `this` doesn't contain the given [key], sets that key to [value] and
   /// returns it.
@@ -21,5 +24,6 @@ extension MapExtensions<K, V> on Map<K, V> {
 
   /// Returns an option that contains the value at [key] if one exists and null
   /// otherwise.
-  Option<V> getOption(K key) => containsKey(key) ? (this[key] as V,) : null;
+  Option<V> getOption(K key) =>
+      containsKey(key) ? some(this[key] as V) : none();
 }

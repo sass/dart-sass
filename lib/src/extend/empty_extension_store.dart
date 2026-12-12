@@ -3,6 +3,7 @@
 // https://opensource.org/licenses/MIT.
 
 import 'package:collection/collection.dart';
+import 'package:meta/meta.dart';
 
 import '../ast/css.dart';
 import '../ast/selector.dart';
@@ -13,6 +14,7 @@ import 'extension.dart';
 
 /// An [ExtensionStore] that contains no extensions and can have no extensions
 /// added.
+@internal
 final class const EmptyExtensionStore() implements ExtensionStore {
   @override
   bool get isEmpty => true;
@@ -57,4 +59,7 @@ final class const EmptyExtensionStore() implements ExtensionStore {
   @override
   (ExtensionStore, Map<SelectorList, Box<SelectorList>>) clone() =>
       const (EmptyExtensionStore(), {});
+
+  @override
+  void trimModernSelectors() {}
 }

@@ -23,8 +23,7 @@ final _emptyUnquoted = SassString("", quotes: false);
 /// identifiers, but they may contain any text.
 ///
 /// {@category Value}
-@sealed
-class SassString(final String _text, {bool quotes = true}) extends Value {
+final class SassString(final String _text, {bool quotes = true}) extends Value {
   // We don't use public fields because they'd be overridden by the getters of
   // the same name in the JS API.
 
@@ -230,6 +229,13 @@ class SassString(final String _text, {bool quotes = true}) extends Value {
 
   @override
   SassString assertString([String? name]) => this;
+
+  @override
+  SassFunction assertFunction([String? name]) => throw SassScriptException(
+    "$this is not a function reference.\n"
+    "Call meta.get-function() to get a reference for a function name.",
+    name,
+  );
 
   /// @nodoc
   @override

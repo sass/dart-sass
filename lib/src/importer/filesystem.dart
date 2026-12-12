@@ -2,10 +2,8 @@
 // MIT-style license that can be found in the LICENSE file or at
 // https://opensource.org/licenses/MIT.
 
-import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 
-import '../evaluation_context.dart';
 import '../importer.dart';
 import '../io.dart' as io;
 import '../syntax.dart';
@@ -20,72 +18,32 @@ import 'utils.dart';
 /// URLs relative to the current file.
 ///
 /// {@category Importer}
-@sealed
-class FilesystemImporter extends Importer {
+final class FilesystemImporter extends Importer {
   /// The path relative to which this importer looks for files.
   ///
   /// If this is `null`, this importer will _only_ load absolute `file:` URLs
   /// and URLs relative to the current file.
   final String? _loadPath;
 
-  /// Whether loading from files from this importer's [_loadPath] is deprecated.
-  final bool _loadPathDeprecated;
-
   /// Creates an importer that loads files relative to [loadPath].
-  new(String loadPath)
-    : _loadPath = p.absolute(loadPath),
-      _loadPathDeprecated = false;
-
-  new _deprecated(String loadPath)
-    : _loadPath = p.absolute(loadPath),
-      _loadPathDeprecated = true;
+  new(String loadPath) : _loadPath = p.absolute(loadPath);
 
   /// Creates an importer that _only_ loads absolute `file:` URLs and URLs
   /// relative to the current file.
-  new _noLoadPath() : _loadPath = null, _loadPathDeprecated = false;
+  new _noLoadPath() : _loadPath = null;
 
-  /// A [FilesystemImporter] that loads files relative to the current working
-  /// directory.
-  ///
-  /// Historically, this was the best default for supporting `file:` URL loads
-  /// when the load path didn't matter. However, adding the current working
-  /// directory to the load path wasn't always desirable, so it's no longer
-  /// recommended. Instead, either use [FilesystemImporter.noLoadPath] if the
-  /// load path doesn't matter, or `FilesystemImporter('.')` to explicitly
-  /// preserve the existing behavior.
-  @Deprecated(
-    "Use FilesystemImporter.noLoadPath or FilesystemImporter('.') instead.",
-  )
-  static final cwd = FilesystemImporter._deprecated('.');
-
-  /// Creates an importer that _only_ loads absolute `file:` URLs and URLs
-  /// relative to the current file.
+  /// An importer that _only_ loads absolute `file:` URLs and URLs relative to
+  /// the current file.
   static final noLoadPath = FilesystemImporter._noLoadPath();
 
   @override
-  Uri? canonicalize(Uri url) {
-    String? resolved;
-    if (url.scheme == 'file') {
-      resolved = resolveImportPath(p.fromUri(url));
-    } else if (url.scheme != '') {
-      return null;
-    } else if (_loadPath case var loadPath?) {
-      resolved = resolveImportPath(p.join(loadPath, p.fromUri(url)));
-
-      if (resolved != null && _loadPathDeprecated) {
-        warnForDeprecation(
-          "Using the current working directory as an implicit load path is "
-          "deprecated. Either add it as an explicit load path or importer, or "
-          "load this stylesheet from a different URL.",
-          .fsImporterCwd,
-        );
-      }
-    } else {
-      return null;
-    }
-
-    return resolved.andThen((resolved) => p.toUri(io.canonicalize(resolved)));
-  }
+  Uri? canonicalize(Uri url) => switch ((url, _loadPath)) {
+    (Uri(scheme: 'file'), _) => resolveImportPath(p.fromUri(url)),
+    (Uri(scheme: ''), var loadPath?) => resolveImportPath(
+      p.join(loadPath, p.fromUri(url)),
+    ),
+    _ => null,
+  }.andThen((resolved) => p.toUri(io.canonicalize(resolved)));
 
   @override
   ImporterResult? load(Uri url) {

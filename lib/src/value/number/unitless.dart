@@ -10,8 +10,9 @@ import '../../value.dart';
 /// A specialized subclass of [SassNumber] for numbers that have no units.
 ///
 /// {@category Value}
-@sealed
-class UnitlessSassNumber(super.value, [super.asSlash]) extends SassNumber {
+@internal
+final class UnitlessSassNumber(super.value, [super.asSlash])
+    extends SassNumber {
   @override
   List<String> get numeratorUnits => const [];
 
@@ -28,10 +29,6 @@ class UnitlessSassNumber(super.value, [super.asSlash]) extends SassNumber {
 
   @override
   SassNumber withValue(num value) => UnitlessSassNumber(value.toDouble());
-
-  @override
-  SassNumber withSlash(SassNumber numerator, SassNumber denominator) =>
-      UnitlessSassNumber(value, (numerator, denominator));
 
   @override
   bool hasUnit(String unit) => false;

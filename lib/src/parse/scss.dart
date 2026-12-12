@@ -3,6 +3,7 @@
 // https://opensource.org/licenses/MIT.
 
 import 'package:charcode/charcode.dart';
+import 'package:meta/meta.dart';
 
 import '../ast/sass.dart';
 import '../interpolation_buffer.dart';
@@ -10,13 +11,19 @@ import '../util/character.dart';
 import 'stylesheet.dart';
 
 /// A parser for the CSS-compatible syntax.
-class ScssParser(super.contents, {super.url, super.parseSelectors})
-    extends StylesheetParser {
+@sealed
+@internal
+base class ScssParser extends StylesheetParser {
   @override
   bool get indented => false;
 
   @override
   int get currentIndentation => 0;
+
+  new(super.contents, {super.url, super.parseSelectors});
+
+  new internal(super.contents, {super.url, super.parseSelectors})
+    : super.internal();
 
   @override
   Interpolation styleRuleSelector() => almostAnyValue();
@@ -45,25 +52,12 @@ class ScssParser(super.contents, {super.url, super.parseSelectors})
   bool scanElse(int ifIndentation) {
     var start = scanner.state;
     _whitespace();
-    var beforeAt = scanner.state;
-    if (scanner.scanChar($at)) {
-      if (scanIdentifier('else', caseSensitive: true)) return true;
-      if (scanIdentifier('elseif', caseSensitive: true)) {
-        warnings.add((
-          deprecation: .elseif,
-          message:
-              '@elseif is deprecated and will not be supported in future Sass '
-              'versions.\n'
-              '\n'
-              'Recommendation: @else if',
-          span: spanFrom(beforeAt),
-        ));
-        scanner.position -= 2;
-        return true;
-      }
+    if (scanner.scanChar($at) && scanIdentifier('else', caseSensitive: true)) {
+      return true;
+    } else {
+      scanner.state = start;
+      return false;
     }
-    scanner.state = start;
-    return false;
   }
 
   @override

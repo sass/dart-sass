@@ -14,23 +14,16 @@ import 'list.dart';
 /// A binary operator, as in `1 + 2` or `$this and $other`.
 ///
 /// {@category AST}
-final class BinaryOperationExpression extends Expression {
+final class BinaryOperationExpression(
   /// The operator being invoked.
-  final BinaryOperator operator;
+  final BinaryOperator operator,
 
   /// The left-hand operand.
-  final Expression left;
+  final Expression left,
 
   /// The right-hand operand.
-  final Expression right;
-
-  /// Whether this is a [BinaryOperator.dividedBy] operation that may be
-  /// interpreted as slash-separated numbers.
-  ///
-  /// @nodoc
-  @internal
-  final bool allowsSlash;
-
+  final Expression right,
+) extends Expression {
   @override
   FileSpan get span {
     // Avoid creating a bunch of intermediate spans for multiple binary
@@ -58,16 +51,6 @@ final class BinaryOperationExpression extends Expression {
             .span(left.span.end.offset, right.span.start.offset)
             .trim()
       : span;
-
-  new(this.operator, this.left, this.right) : allowsSlash = false;
-
-  /// Creates a [BinaryOperator.dividedBy] operation that may be interpreted as
-  /// slash-separated numbers.
-  ///
-  /// @nodoc
-  @internal
-  new slash(this.left, this.right) : operator = .dividedBy, allowsSlash = true;
-
   @override
   T accept<T>(ExpressionVisitor<T> visitor) =>
       visitor.visitBinaryOperationExpression(this);
@@ -164,6 +147,10 @@ enum BinaryOperator(
   times('times', '*', 6, associative: true),
 
   /// The division operator, `/`.
+  ///
+  /// **Note:** This is never directly parsed by the Sass stylesheet. It's only
+  /// ever generated at runtime by reorienting the precedence of slash-separated
+  /// lists.
   dividedBy('divided by', '/', 6),
 
   /// The modulo operator, `%`.

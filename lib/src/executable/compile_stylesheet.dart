@@ -4,6 +4,7 @@
 
 import 'dart:convert';
 
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:source_maps/source_maps.dart';
 import 'package:stack_trace/stack_trace.dart';
@@ -32,6 +33,7 @@ import 'options.dart';
 /// modification time. Note that these modification times are cached by [graph].
 ///
 /// Returns `(exitCode, error, stackTrace)` when an error occurs.
+@internal
 Future<(int, String, String?)?> compileStylesheet(
   ExecutableOptions options,
   StylesheetGraph graph,
@@ -86,7 +88,7 @@ Future<void> _compileStylesheetWithoutErrorHandling(
   bool ifModified = false,
 }) async {
   var compilationStarted = DateTime.now();
-  var importer = FilesystemImporter.cwd;
+  var importer = FilesystemImporter.noLoadPath;
   if (ifModified) {
     try {
       if (source != null &&
@@ -126,7 +128,7 @@ Future<void> _compileStylesheetWithoutErrorHandling(
               syntax: syntax,
               logger: options.logger,
               importCache: importCache,
-              importer: FilesystemImporter.cwd,
+              importer: FilesystemImporter.noLoadPath,
               style: options.style,
               quietDeps: options.quietDeps,
               verbose: options.verbose,
@@ -161,7 +163,7 @@ Future<void> _compileStylesheetWithoutErrorHandling(
               syntax: syntax,
               logger: options.logger,
               importCache: graph.importCache,
-              importer: FilesystemImporter.cwd,
+              importer: FilesystemImporter.noLoadPath,
               style: options.style,
               quietDeps: options.quietDeps,
               verbose: options.verbose,

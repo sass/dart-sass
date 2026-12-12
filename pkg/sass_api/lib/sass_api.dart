@@ -27,6 +27,7 @@ export 'package:sass/src/visitor/recursive_ast.dart';
 export 'package:sass/src/visitor/recursive_selector.dart';
 export 'package:sass/src/visitor/recursive_statement.dart';
 export 'package:sass/src/visitor/replace_expression.dart';
+export 'package:sass/src/visitor/replace_selector.dart';
 export 'package:sass/src/visitor/selector_search.dart';
 export 'package:sass/src/visitor/statement_search.dart';
 
@@ -35,6 +36,7 @@ export 'package:sass/src/visitor/statement_search.dart';
 /// Throws a [SassFormatException] if parsing fails.
 ///
 /// {@category Parsing}
+// ignore: invalid_use_of_internal_member
 String parseIdentifier(String text) => Parser.parseIdentifier(text);
 
 /// Returns a minimally-escaped CSS identifiers whose contents evaluates to
@@ -51,4 +53,5 @@ String toCssIdentifier(String text) => text.toCssIdentifier();
 /// Returns whether [text] is a valid CSS identifier.
 ///
 /// {@category Parsing}
+// ignore: invalid_use_of_internal_member
 bool isIdentifier(String text) => Parser.isIdentifier(text);

@@ -377,4 +377,4 @@ void main() {
 }
 
 /// Like [compileString], but always produces compressed output.
-String _compile(String source) => compileString(source, style: .compressed);
+String _compile(String source) => compileString(source, style: .compressed).css;

@@ -5,12 +5,12 @@
 import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
+import 'package:meta/meta.dart';
 
 import '../callable.dart';
 import '../evaluation_context.dart';
 import '../exception.dart';
 import '../module/built_in.dart';
-import '../parse/scss.dart';
 import '../util/map.dart';
 import '../util/nullable.dart';
 import '../util/number.dart';
@@ -27,26 +27,9 @@ final _microsoftFilterStart = RegExp(r'^[a-zA-Z]+\s*=');
 const _specialCommaSpaces = <ColorSpace>{.rgb, .hsl};
 
 /// The global definitions of Sass color functions.
+@internal
 final global = UnmodifiableListView([
   // ### RGB
-  _channelFunction(
-    "red",
-    .rgb,
-    (color) => color.red,
-    global: true,
-  ).withDeprecationWarning("color"),
-  _channelFunction(
-    "green",
-    .rgb,
-    (color) => color.green,
-    global: true,
-  ).withDeprecationWarning("color"),
-  _channelFunction(
-    "blue",
-    .rgb,
-    (color) => color.blue,
-    global: true,
-  ).withDeprecationWarning("color"),
   _mix.withDeprecationWarning("color"),
 
   BuiltInCallable.overloadedFunction("rgb", {
@@ -73,28 +56,6 @@ final global = UnmodifiableListView([
   }),
 
   // ### HSL
-  _channelFunction(
-    "hue",
-    .hsl,
-    (color) => color.hue,
-    unit: 'deg',
-    global: true,
-  ).withDeprecationWarning("color"),
-  _channelFunction(
-    "saturation",
-    .hsl,
-    (color) => color.saturation,
-    unit: '%',
-    global: true,
-  ).withDeprecationWarning("color"),
-  _channelFunction(
-    "lightness",
-    .hsl,
-    (color) => color.lightness,
-    unit: '%',
-    global: true,
-  ).withDeprecationWarning("color"),
-
   BuiltInCallable.overloadedFunction("hsl", {
     r"$hue, $saturation, $lightness, $alpha": (arguments) =>
         _hsl("hsl", arguments),
@@ -137,175 +98,6 @@ final global = UnmodifiableListView([
       return _grayscale(arguments[0]);
     }
   }),
-
-  _function("adjust-hue", r"$color, $degrees", (arguments) {
-    var color = arguments[0].assertColor("color");
-    var degrees = _angleValue(arguments[1], "degrees");
-
-    if (!color.isLegacy) {
-      throw SassScriptException(
-        "adjust-hue() is only supported for legacy colors. Please use "
-        "color.adjust() instead with an explicit \$space argument.",
-      );
-    }
-
-    var suggestedValue = SassNumber(degrees, 'deg');
-    warnForDeprecation(
-      "adjust-hue() is deprecated. Suggestion:\n"
-      "\n"
-      "color.adjust(\$color, \$hue: ${suggestedValue.toCssString()})\n"
-      "\n"
-      "More info: https://sass-lang.com/d/color-functions",
-      .colorFunctions,
-    );
-
-    return color.changeHsl(hue: color.hue + degrees);
-  }).withDeprecationWarning('color', 'adjust'),
-
-  _function("lighten", r"$color, $amount", (arguments) {
-    var color = arguments[0].assertColor("color");
-    var amount = arguments[1].assertNumber("amount");
-    if (!color.isLegacy) {
-      throw SassScriptException(
-        "lighten() is only supported for legacy colors. Please use "
-        "color.adjust() instead with an explicit \$space argument.",
-      );
-    }
-
-    var result = color.changeHsl(
-      lightness: clampLikeCss(
-        color.lightness + amount.valueInRange(0, 100, "amount"),
-        0,
-        100,
-      ),
-    );
-
-    warnForDeprecation(
-      "lighten() is deprecated. "
-      "${_suggestScaleAndAdjust(color, amount.value, 'lightness')}\n"
-      "\n"
-      "More info: https://sass-lang.com/d/color-functions",
-      .colorFunctions,
-    );
-    return result;
-  }).withDeprecationWarning('color', 'adjust'),
-
-  _function("darken", r"$color, $amount", (arguments) {
-    var color = arguments[0].assertColor("color");
-    var amount = arguments[1].assertNumber("amount");
-    if (!color.isLegacy) {
-      throw SassScriptException(
-        "darken() is only supported for legacy colors. Please use "
-        "color.adjust() instead with an explicit \$space argument.",
-      );
-    }
-
-    var result = color.changeHsl(
-      lightness: clampLikeCss(
-        color.lightness - amount.valueInRange(0, 100, "amount"),
-        0,
-        100,
-      ),
-    );
-
-    warnForDeprecation(
-      "darken() is deprecated. "
-      "${_suggestScaleAndAdjust(color, -amount.value, 'lightness')}\n"
-      "\n"
-      "More info: https://sass-lang.com/d/color-functions",
-      .colorFunctions,
-    );
-    return result;
-  }).withDeprecationWarning('color', 'adjust'),
-
-  BuiltInCallable.overloadedFunction("saturate", {
-    r"$amount": (arguments) {
-      if (arguments[0] is SassNumber || arguments[0].isSpecialNumber) {
-        // Use the native CSS `saturate` filter function.
-        return _functionString("saturate", arguments);
-      }
-      var number = arguments[0].assertNumber("amount");
-      return SassString("saturate(${number.toCssString()})", quotes: false);
-    },
-    r"$color, $amount": (arguments) {
-      warnForGlobalBuiltIn('color', 'adjust');
-      var color = arguments[0].assertColor("color");
-      var amount = arguments[1].assertNumber("amount");
-      if (!color.isLegacy) {
-        throw SassScriptException(
-          "saturate() is only supported for legacy colors. Please use "
-          "color.adjust() instead with an explicit \$space argument.",
-        );
-      }
-
-      var result = color.changeHsl(
-        saturation: clampLikeCss(
-          color.saturation + amount.valueInRange(0, 100, "amount"),
-          0,
-          100,
-        ),
-      );
-
-      warnForDeprecation(
-        "saturate() is deprecated. "
-        "${_suggestScaleAndAdjust(color, amount.value, 'saturation')}\n"
-        "\n"
-        "More info: https://sass-lang.com/d/color-functions",
-        .colorFunctions,
-      );
-      return result;
-    },
-  }),
-
-  _function("desaturate", r"$color, $amount", (arguments) {
-    var color = arguments[0].assertColor("color");
-    var amount = arguments[1].assertNumber("amount");
-    if (!color.isLegacy) {
-      throw SassScriptException(
-        "desaturate() is only supported for legacy colors. Please use "
-        "color.adjust() instead with an explicit \$space argument.",
-      );
-    }
-
-    var result = color.changeHsl(
-      saturation: clampLikeCss(
-        color.saturation - amount.valueInRange(0, 100, "amount"),
-        0,
-        100,
-      ),
-    );
-
-    warnForDeprecation(
-      "desaturate() is deprecated. "
-      "${_suggestScaleAndAdjust(color, -amount.value, 'saturation')}\n"
-      "\n"
-      "More info: https://sass-lang.com/d/color-functions",
-      .colorFunctions,
-    );
-    return result;
-  }).withDeprecationWarning('color', 'adjust'),
-
-  // ### Opacity
-  _function(
-    "opacify",
-    r"$color, $amount",
-    (arguments) => _opacify("opacify", arguments),
-  ).withDeprecationWarning('color', 'adjust'),
-  _function(
-    "fade-in",
-    r"$color, $amount",
-    (arguments) => _opacify("fade-in", arguments),
-  ).withDeprecationWarning('color', 'adjust'),
-  _function(
-    "transparentize",
-    r"$color, $amount",
-    (arguments) => _transparentize("transparentize", arguments),
-  ).withDeprecationWarning('color', 'adjust'),
-  _function(
-    "fade-out",
-    r"$color, $amount",
-    (arguments) => _transparentize("fade-out", arguments),
-  ).withDeprecationWarning('color', 'adjust'),
 
   BuiltInCallable.overloadedFunction("alpha", {
     r"$color": (arguments) {
@@ -418,13 +210,14 @@ final global = UnmodifiableListView([
 ]);
 
 /// The Sass color module.
+@internal
 final module = BuiltInModule(
   "color",
   functions: <Callable>[
     // ### RGB
-    _channelFunction("red", .rgb, (color) => color.red),
-    _channelFunction("green", .rgb, (color) => color.green),
-    _channelFunction("blue", .rgb, (color) => color.blue),
+    _removedChannelFunction("red", .rgb),
+    _removedChannelFunction("green", .rgb),
+    _removedChannelFunction("blue", .rgb),
     _mix,
 
     _function("invert", r"$color, $weight: 100%, $space: null", (arguments) {
@@ -442,14 +235,9 @@ final module = BuiltInModule(
     }),
 
     // ### HSL
-    _channelFunction("hue", .hsl, (color) => color.hue, unit: 'deg'),
-    _channelFunction(
-      "saturation",
-      .hsl,
-      (color) => color.saturation,
-      unit: '%',
-    ),
-    _channelFunction("lightness", .hsl, (color) => color.lightness, unit: '%'),
+    _removedChannelFunction("hue", .hsl),
+    _removedChannelFunction("saturation", .hsl),
+    _removedChannelFunction("lightness", .hsl),
     _removedColorFunction("adjust-hue", "hue"),
     _removedColorFunction("lighten", "lightness"),
     _removedColorFunction("darken", "lightness", negative: true),
@@ -486,8 +274,8 @@ final module = BuiltInModule(
           _parseChannels('hwb', arguments[0], space: .hwb, name: 'channels'),
     }),
 
-    _channelFunction("whiteness", .hwb, (color) => color.whiteness, unit: '%'),
-    _channelFunction("blackness", .hwb, (color) => color.blackness, unit: '%'),
+    _removedChannelFunction("whiteness", .hwb),
+    _removedChannelFunction("blackness", .hwb),
 
     // ### Opacity
     _removedColorFunction("opacify", "alpha"),
@@ -495,78 +283,27 @@ final module = BuiltInModule(
     _removedColorFunction("transparentize", "alpha", negative: true),
     _removedColorFunction("fade-out", "alpha", negative: true),
 
-    BuiltInCallable.overloadedFunction("alpha", {
-      r"$color": (arguments) {
-        switch (arguments[0]) {
-          // Support the proprietary Microsoft alpha() function.
-          case SassString(hasQuotes: false, :var text)
-              when text.contains(_microsoftFilterStart):
-            var result = _functionString("alpha", arguments);
-            warnForDeprecation(
-              "Using color.alpha() for a Microsoft filter is deprecated.\n"
-              "\n"
-              "Recommendation: $result",
-              .colorModuleCompat,
-            );
-            return result;
-
-          case SassColor(isLegacy: false):
-            throw SassScriptException(
-              "color.alpha() is only supported for legacy colors. Please use "
-              "color.channel() instead.",
-            );
-
-          case var argument:
-            warnForDeprecation(
-              "color.alpha() is deprecated. Suggestion:\n"
-              "\n"
-              'color.channel(\$color, "alpha")\n'
-              "\n"
-              "More info: https://sass-lang.com/d/color-opacity",
-              .colorOpacity,
-            );
-
-            return SassNumber(argument.assertColor("color").alpha);
-        }
-      },
-      r"$args...": (arguments) {
-        if (arguments[0].asList.every(
-          (argument) =>
-              argument is SassString &&
-              !argument.hasQuotes &&
-              argument.text.contains(_microsoftFilterStart),
-        )) {
-          // Support the proprietary Microsoft alpha() function.
-          var result = _functionString("alpha", arguments);
-          warnForDeprecation(
-            "Using color.alpha() for a Microsoft filter is deprecated.\n"
-            "\n"
-            "Recommendation: $result",
-            .colorModuleCompat,
+    BuiltInCallable.function("alpha", r"$color", (arguments) {
+      switch (arguments[0]) {
+        case SassColor(isLegacy: false):
+          throw SassScriptException(
+            "color.alpha() is only supported for legacy colors. Please use "
+            "color.channel() instead.",
           );
-          return result;
-        }
-
-        assert(arguments.length != 1);
-        throw SassScriptException(
-          "Only 1 argument allowed, but ${arguments.length} were passed.",
-        );
-      },
+        case var argument:
+          warnForDeprecation(
+            "color.alpha() is deprecated. Suggestion:\n"
+            "\n"
+            'color.channel(\$color, "alpha")\n'
+            "\n"
+            "More info: https://sass-lang.com/d/color-opacity",
+            .colorOpacity,
+          );
+          return SassNumber(argument.assertColor("color").alpha);
+      }
     }),
 
     _function("opacity", r"$color", (arguments) {
-      if (arguments[0] is SassNumber) {
-        var result = _functionString("opacity", arguments);
-        warnForDeprecation(
-          "Passing a number (${arguments[0]}) to color.opacity() is "
-          "deprecated.\n"
-          "\n"
-          "Recommendation: $result",
-          .colorModuleCompat,
-        );
-        return result;
-      }
-
       warnForDeprecation(
         "color.opacity() is deprecated. Suggestion:\n"
         "\n"
@@ -779,9 +516,9 @@ final _complement = _function("complement", r"$color, $space: null", (
   arguments,
 ) {
   var color = arguments[0].assertColor("color");
-  var space = color.isLegacy && arguments[1] == sassNull
-      ? ColorSpace.hsl
-      : ColorSpace.fromName(
+  ColorSpace space = color.isLegacy && arguments[1] == sassNull
+      ? .hsl
+      : .fromName(
           (arguments[1].assertString("space")..assertUnquoted("space")).text,
           "space",
         );
@@ -1064,19 +801,10 @@ SassColor _changeColor(
     SassNumber(hasUnits: false) => alphaArg.valueInRange(0, 1, "alpha"),
     SassNumber() when alphaArg.hasUnit('%') =>
       alphaArg.valueInRangeWithUnit(0, 100, "alpha", "%") / 100,
-    SassNumber() => () {
-      warnForDeprecation(
-        "\$alpha: Passing a unit other than % ($alphaArg) is "
-        "deprecated.\n"
-        "\n"
-        "To preserve current behavior: "
-        "${alphaArg.unitSuggestion('alpha')}\n"
-        "\n"
-        "See https://sass-lang.com/d/function-units",
-        .functionUnits,
-      );
-      return alphaArg.valueInRange(0, 1, "alpha");
-    }(),
+    SassNumber() => throw SassScriptException(
+      '$alphaArg must have no units or unit %',
+      'alpha',
+    ),
     _ => throw SassScriptException(
       '$alphaArg is not a number or unquoted "none".',
       'alpha',
@@ -1222,37 +950,6 @@ double? _adjustChannel(
 
   if (oldValue == null) _missingChannelError(color, channel.name);
 
-  switch ((color.space, channel)) {
-    case (.hsl || .hwb, ColorChannel(isPolarAngle: true)):
-      // `_channelFromValue` expects all hue values to be compatible with `deg`,
-      // but we're still in the deprecation period where we allow non-`deg`
-      // values for HSL and HWB so we have to handle that ahead-of-time.
-      adjustmentArg = SassNumber(_angleValue(adjustmentArg, 'hue'));
-
-    case (.hsl, LinearChannel(name: 'saturation' || 'lightness')):
-      // `_channelFromValue` expects lightness/saturation to be `%`, but we're
-      // still in the deprecation period where we allow non-`%` values so we
-      // have to handle that ahead-of-time.
-      _checkPercent(adjustmentArg, channel.name);
-      adjustmentArg = SassNumber(adjustmentArg.value, '%');
-
-    case (_, .alpha) when adjustmentArg.hasUnits:
-      // `_channelFromValue` expects alpha to be unitless or `%`, but we're
-      // still in the deprecation period where we allow other values (and
-      // interpret `%` as unitless) so we have to handle that ahead-of-time.
-      warnForDeprecation(
-        "\$alpha: Passing a number with unit ${adjustmentArg.unitString} is "
-        "deprecated.\n"
-        "\n"
-        "To preserve current behavior: "
-        "${adjustmentArg.unitSuggestion('alpha')}\n"
-        "\n"
-        "More info: https://sass-lang.com/d/function-units",
-        .functionUnits,
-      );
-      adjustmentArg = SassNumber(adjustmentArg.value);
-  }
-
   var result =
       oldValue + _channelFromValue(channel, adjustmentArg, clamp: false)!;
   return switch (channel) {
@@ -1288,12 +985,13 @@ ColorSpace? _sniffLegacyColorSpace(Map<String, Value> keywords) {
 
 /// Returns a string representation of [name] called with [arguments], as though
 /// it were a plain CSS function.
-SassString _functionString(String name, Iterable<Value> arguments) =>
-    SassString(
-      "$name("
-      "${arguments.map((argument) => argument.toCssString()).join(', ')})",
-      quotes: false,
-    );
+SassString _functionString(
+  String name,
+  Iterable<Value> arguments,
+) => SassString(
+  "$name(${arguments.map((argument) => argument.toCssString()).join(', ')})",
+  quotes: false,
+);
 
 /// Returns a [_function] that throws an error indicating that
 /// `color.adjust()` should be used instead.
@@ -1409,35 +1107,14 @@ Value _hsl(String name, List<Value> arguments) {
 }
 
 /// Asserts that [angle] is a number and returns its value in degrees.
-///
-/// Prints a deprecation warning if [angle] has a non-angle unit.
-double _angleValue(Value angleValue, String name) {
-  var angle = angleValue.assertNumber(name);
-  if (angle.compatibleWithUnit('deg')) return angle.coerceValueToUnit('deg');
-
-  warnForDeprecation(
-    "\$$name: Passing a unit other than deg ($angle) is deprecated.\n"
-    "\n"
-    "To preserve current behavior: ${angle.unitSuggestion(name)}\n"
-    "\n"
-    "See https://sass-lang.com/d/function-units",
-    .functionUnits,
-  );
-  return angle.value;
-}
+double _angleValue(Value angleValue, String name) =>
+    angleValue.assertNumber(name).coerceValueToUnit('deg');
 
 /// Prints a deprecation warning if [number] doesn't have unit `%`.
 void _checkPercent(SassNumber number, String name) {
-  if (number.hasUnit('%')) return;
-
-  warnForDeprecation(
-    "\$$name: Passing a number without unit % ($number) is deprecated.\n"
-    "\n"
-    "To preserve current behavior: ${number.unitSuggestion(name, '%')}\n"
-    "\n"
-    "More info: https://sass-lang.com/d/function-units",
-    .functionUnits,
-  );
+  if (!number.hasUnit('%')) {
+    throw SassScriptException('Expected $number to have unit %.', name);
+  }
 }
 
 /// Asserts that [number] is a percentage or has no units, and normalizes the
@@ -1512,64 +1189,6 @@ SassColor _mixLegacy(SassColor color1, SassColor color2, SassNumber weight) {
   );
 }
 
-/// The definition of the `opacify()` and `fade-in()` functions.
-SassColor _opacify(String name, List<Value> arguments) {
-  var color = arguments[0].assertColor("color");
-  var amount = arguments[1].assertNumber("amount");
-  if (!color.isLegacy) {
-    throw SassScriptException(
-      "$name() is only supported for legacy colors. Please use "
-      "color.adjust() instead with an explicit \$space argument.",
-    );
-  }
-
-  var result = color.changeAlpha(
-    clampLikeCss(
-      (color.alpha + amount.valueInRangeWithUnit(0, 1, "amount", "")),
-      0,
-      1,
-    ),
-  );
-
-  warnForDeprecation(
-    "$name() is deprecated. "
-    "${_suggestScaleAndAdjust(color, amount.value, 'alpha')}\n"
-    "\n"
-    "More info: https://sass-lang.com/d/color-functions",
-    .colorFunctions,
-  );
-  return result;
-}
-
-/// The definition of the `transparentize()` and `fade-out()` functions.
-SassColor _transparentize(String name, List<Value> arguments) {
-  var color = arguments[0].assertColor("color");
-  var amount = arguments[1].assertNumber("amount");
-  if (!color.isLegacy) {
-    throw SassScriptException(
-      "$name() is only supported for legacy colors. Please use "
-      "color.adjust() instead with an explicit \$space argument.",
-    );
-  }
-
-  var result = color.changeAlpha(
-    clampLikeCss(
-      (color.alpha - amount.valueInRangeWithUnit(0, 1, "amount", "")),
-      0,
-      1,
-    ),
-  );
-
-  warnForDeprecation(
-    "$name() is deprecated. "
-    "${_suggestScaleAndAdjust(color, -amount.value, 'alpha')}\n"
-    "\n"
-    "More info: https://sass-lang.com/d/color-functions",
-    .colorFunctions,
-  );
-  return result;
-}
-
 /// Returns the [colorUntyped] as a [SassColor] in the color space specified by
 /// [spaceUntyped].
 ///
@@ -1588,7 +1207,7 @@ SassColor _colorInSpace(
   if (spaceUntyped == sassNull) return color;
 
   return color.toSpace(
-    ColorSpace.fromName(
+    .fromName(
       (spaceUntyped.assertString("space")..assertUnquoted("space")).text,
       "space",
     ),
@@ -1606,10 +1225,7 @@ SassColor _colorInSpace(
 ColorSpace _spaceOrDefault(SassColor color, Value space, [String? name]) =>
     space == sassNull
     ? color.space
-    : ColorSpace.fromName(
-        (space.assertString(name)..assertUnquoted(name)).text,
-        name,
-      );
+    : .fromName((space.assertString(name)..assertUnquoted(name)).text, name);
 
 /// Parses the color components specified by [input] into a [SassColor], or
 /// returns an unquoted [SassString] representing the plain CSS function call if
@@ -1652,7 +1268,7 @@ Value _parseChannels(
         spaceName = first.assertString(name)..assertUnquoted(name);
         space = spaceName.isSpecialVariable
             ? null
-            : ColorSpace.fromName(spaceName.text, name);
+            : .fromName(spaceName.text, name);
         channels = rest;
 
         if (space
@@ -1758,30 +1374,8 @@ Value _parseChannels(
     "${pluralize('was', inputList.length, plural: 'were')} passed.",
     name,
   ),
-  [...var initial, SassString(hasQuotes: false, :var text)] => switch (text
-      .split('/')) {
-    [_] => (input, null),
-    [var channel3, var alpha] => (
-      SassList([...initial, _parseNumberOrString(channel3)], .space),
-      _parseNumberOrString(alpha),
-    ),
-    _ => null,
-  },
-  [...var initial, SassNumber(asSlash: (var before, var after))] => (
-    SassList([...initial, before], .space),
-    after,
-  ),
   _ => (input, null),
 };
-
-/// Parses [text] as either a Sass number or an unquoted Sass string.
-Value _parseNumberOrString(String text) {
-  try {
-    return ScssParser(text).parseNumber();
-  } on SassFormatException {
-    return SassString(text, quotes: false);
-  }
-}
 
 /// Creates a [SassColor] for the given [space] from the given channel values,
 /// or throws a [SassScriptException] if the channel values are invalid.
@@ -1902,83 +1496,26 @@ bool _isNone(Value value) =>
     !value.hasQuotes &&
     value.text.toLowerCase() == 'none';
 
-/// Returns the implementation of a deprecated function that returns the value
-/// of the channel named [name], implemented with [getter].
+/// Returns the implementation of a removed function that used to return the
+/// value of the channel named [name].
 ///
-/// If [unit] is passed, the channel is returned with that unit. The [global]
-/// parameter indicates whether this was called using the legacy global syntax.
-BuiltInCallable _channelFunction(
-  String name,
-  ColorSpace space,
-  num Function(SassColor color) getter, {
-  String? unit,
-  bool global = false,
-}) {
+/// This implementation throws an error indicating the correct modern call to
+/// use instead.
+BuiltInCallable _removedChannelFunction(String name, ColorSpace? space) {
   return _function(name, r"$color", (arguments) {
-    var result = SassNumber(getter(arguments.first.assertColor("color")), unit);
-
-    warnForDeprecation(
-      "${global ? '' : 'color.'}$name() is deprecated. Suggestion:\n"
+    var suggestion =
+        'color.channel(\$color, "$name"${switch (space) {
+          var space? => ', \$space: $space',
+          _ => '',
+        }})';
+    throw SassScriptException(
+      "color.$name() is no longer supported. Suggestion:\n"
       "\n"
-      'color.channel(\$color, "$name", \$space: $space)\n'
+      "$suggestion\n"
       "\n"
       "More info: https://sass-lang.com/d/color-functions",
-      .colorFunctions,
     );
-
-    return result;
   });
-}
-
-/// Returns suggested translations for deprecated color modification functions
-/// in terms of both `color.scale()` and `color.adjust()`.
-///
-/// [original] is the color that was passed in, [adjustment] is the requested
-/// change, and [channelName] is the name of the modified channel.
-String _suggestScaleAndAdjust(
-  SassColor original,
-  double adjustment,
-  String channelName,
-) {
-  assert(original.isLegacy);
-  var channel = channelName == 'alpha'
-      ? ColorChannel.alpha
-      : ColorSpace.hsl.channels.firstWhere(
-          (channel) => channel.name == channelName,
-        ) as LinearChannel;
-
-  var oldValue = channel == ColorChannel.alpha
-      ? original.alpha
-      : original.toSpace(.hsl).channel(channelName);
-  var newValue = oldValue + adjustment;
-
-  var suggestion = "Suggestion";
-  if (adjustment != 0) {
-    late double factor;
-    if (newValue > channel.max) {
-      factor = 1;
-    } else if (newValue < channel.min) {
-      factor = -1;
-    } else if (adjustment > 0) {
-      factor = adjustment / (channel.max - oldValue);
-    } else {
-      factor = (newValue - oldValue) / (oldValue - channel.min);
-    }
-    var factorNumber = SassNumber(factor * 100, '%');
-    suggestion +=
-        "s:\n"
-        "\n"
-        "color.scale(\$color, \$$channelName: ${factorNumber.toCssString()})\n";
-  } else {
-    suggestion += ":\n\n";
-  }
-
-  var difference = SassNumber(
-    adjustment,
-    channel == ColorChannel.alpha ? null : '%',
-  );
-  return "${suggestion}color.adjust(\$color, "
-      "\$$channelName: ${difference.toCssString()})";
 }
 
 /// Throws an error indicating that a missing channel named [name] can't be

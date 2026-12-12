@@ -13,8 +13,7 @@ import '../value.dart';
 /// arguments.
 ///
 /// {@category Value}
-@sealed
-class SassArgumentList(
+final class SassArgumentList(
   super.contents,
   Map<String, Value> keywords,
   super.separator,

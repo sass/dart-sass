@@ -5,13 +5,16 @@
 import 'dart:collection';
 
 import 'package:collection/collection.dart';
+import 'package:meta/meta.dart';
 
 import '../callable.dart';
+import '../evaluation_context.dart';
 import '../exception.dart';
 import '../module/built_in.dart';
 import '../value.dart';
 
 /// The global definitions of Sass list functions.
+@internal
 final global = UnmodifiableListView([
   _length.withDeprecationWarning('list'),
   _nth.withDeprecationWarning('list'),
@@ -25,6 +28,7 @@ final global = UnmodifiableListView([
 ]);
 
 /// The Sass list module.
+@internal
 final module = BuiltInModule(
   "list",
   functions: <Callable>[
@@ -147,6 +151,14 @@ final _isBracketed = _function(
 );
 
 final _slash = _function("slash", r"$elements...", (arguments) {
+  warnForDeprecation(
+    'list.slash() is no longer necessary. Sass now supports slash-separated '
+    'list literals.\n'
+    'This function is deprecated and will be removed in Dart 3.0.0.\n'
+    'More info and automated migrator: https://sass-lang.com/d/slash-div',
+    .listSlash,
+  );
+
   var list = arguments[0].asList;
   if (list.length < 2) {
     throw SassScriptException("At least two elements are required.");

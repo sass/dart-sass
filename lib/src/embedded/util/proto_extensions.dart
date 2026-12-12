@@ -2,8 +2,11 @@
 // MIT-style license that can be found in the LICENSE file or at
 // https://opensource.org/licenses/MIT.
 
+import 'package:meta/meta.dart';
+
 import '../embedded_sass.pb.dart';
 
+@internal
 extension InboundMessageExtensions on InboundMessage {
   /// Returns the ID of this message, regardless of its type.
   ///
@@ -18,6 +21,7 @@ extension InboundMessageExtensions on InboundMessage {
   };
 }
 
+@internal
 extension OutboundMessageExtensions on OutboundMessage {
   /// Returns the outbound ID of this message, regardless of its type.
   ///
@@ -36,15 +40,15 @@ extension OutboundMessageExtensions on OutboundMessage {
   /// Throws an [ArgumentError] if [message] doesn't have an id field.
   set id(int id) {
     switch (whichMessage()) {
-      case OutboundMessage_Message.canonicalizeRequest:
+      case .canonicalizeRequest:
         canonicalizeRequest.id = id;
-      case OutboundMessage_Message.importRequest:
+      case .importRequest:
         importRequest.id = id;
-      case OutboundMessage_Message.fileImportRequest:
+      case .fileImportRequest:
         fileImportRequest.id = id;
-      case OutboundMessage_Message.functionCallRequest:
+      case .functionCallRequest:
         functionCallRequest.id = id;
-      case OutboundMessage_Message.versionResponse:
+      case .versionResponse:
         versionResponse.id = id;
       default:
         throw ArgumentError("Unknown message type: ${toDebugString()}");

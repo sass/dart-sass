@@ -20,7 +20,7 @@ final JSClass mixinClass = () {
     );
   });
 
-  getJSClass(SassMixin(Callable('f', '', (_) => sassNull)))
+  getJSClass(SassMixin(Callable.function('f', '', (_) => sassNull)))
       .injectSuperclass(jsClass);
   return jsClass;
 }();

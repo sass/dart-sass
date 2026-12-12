@@ -19,8 +19,7 @@ export 'color/space.dart';
 /// A SassScript color.
 ///
 /// {@category Value}
-@sealed
-class SassColor._forSpace(
+final class SassColor._forSpace(
   final ColorSpace _space,
 
   /// This color's first channel.
@@ -74,7 +73,7 @@ class SassColor._forSpace(
   /// Note that the semantics of each of these channels varies significantly
   /// based on the value of [space].
   List<double> get channels =>
-      List.unmodifiableOf([channel0, channel1, channel2]);
+      List.unmodifiable([channel0, channel1, channel2]);
 
   /// The values of this color's channels (excluding the alpha channel), or
   /// `null` for [missing] channels.
@@ -84,7 +83,7 @@ class SassColor._forSpace(
   /// Note that the semantics of each of these channels varies significantly
   /// based on the value of [space].
   List<double?> get channelsOrNull =>
-      List.unmodifiableOf([channel0OrNull, channel1OrNull, channel2OrNull]);
+      List.unmodifiable([channel0OrNull, channel1OrNull, channel2OrNull]);
 
   /// This color's first channel.
   ///
@@ -227,48 +226,7 @@ class SassColor._forSpace(
       isChannel2Missing ||
       isAlphaMissing;
 
-  /// This color's red channel, between `0` and `255`.
-  ///
-  /// **Note:** This is rounded to the nearest integer, which may be lossy. Use
-  /// [channel] instead to get the true red value.
-  @Deprecated('Use channel() instead.')
-  int get red => _legacyChannel(.rgb, 'red').round();
-
-  /// This color's green channel, between `0` and `255`.
-  ///
-  /// **Note:** This is rounded to the nearest integer, which may be lossy. Use
-  /// [channel] instead to get the true red value.
-  @Deprecated('Use channel() instead.')
-  int get green => _legacyChannel(.rgb, 'green').round();
-
-  /// This color's blue channel, between `0` and `255`.
-  ///
-  /// **Note:** This is rounded to the nearest integer, which may be lossy. Use
-  /// [channel] instead to get the true red value.
-  @Deprecated('Use channel() instead.')
-  int get blue => _legacyChannel(.rgb, 'blue').round();
-
-  /// This color's hue, between `0` and `360`.
-  @Deprecated('Use channel() instead.')
-  double get hue => _legacyChannel(.hsl, 'hue');
-
-  /// This color's saturation, a percentage between `0` and `100`.
-  @Deprecated('Use channel() instead.')
-  double get saturation => _legacyChannel(.hsl, 'saturation');
-
-  /// This color's lightness, a percentage between `0` and `100`.
-  @Deprecated('Use channel() instead.')
-  double get lightness => _legacyChannel(.hsl, 'lightness');
-
-  /// This color's whiteness, a percentage between `0` and `100`.
-  @Deprecated('Use channel() instead.')
-  double get whiteness => _legacyChannel(.hwb, 'whiteness');
-
-  /// This color's blackness, a percentage between `0` and `100`.
-  @Deprecated('Use channel() instead.')
-  double get blackness => _legacyChannel(.hwb, 'blackness');
-
-  /// Creates a color in [ColorSpace.rgb].
+  /// Creates a color in [SassColor.rgb].
   ///
   /// If `null` is passed for [alpha], that indicates that it's a [missing
   /// component]. In most cases, this is equivalent to the color being
@@ -299,7 +257,7 @@ class SassColor._forSpace(
     format,
   );
 
-  /// Creates a color in [ColorSpace.hsl].
+  /// Creates a color in [SassColor.hsl].
   ///
   /// If `null` is passed for [alpha], that indicates that it's a [missing
   /// component]. In most cases, this is equivalent to the color being
@@ -317,7 +275,7 @@ class SassColor._forSpace(
         alpha?.toDouble(),
       );
 
-  /// Creates a color in [ColorSpace.hwb].
+  /// Creates a color in [SassColor.hwb].
   ///
   /// If `null` is passed for [alpha], that indicates that it's a [missing
   /// component]. In most cases, this is equivalent to the color being
@@ -335,7 +293,7 @@ class SassColor._forSpace(
         alpha?.toDouble(),
       );
 
-  /// Creates a color in [ColorSpace.srgb].
+  /// Creates a color in [SassColor.srgb].
   ///
   /// If `null` is passed for [alpha], that indicates that it's a [missing
   /// component]. In most cases, this is equivalent to the color being
@@ -347,7 +305,7 @@ class SassColor._forSpace(
   factory srgb(double? red, double? green, double? blue, [double? alpha = 1]) =>
       SassColor._forSpace(.srgb, red, green, blue, alpha);
 
-  /// Creates a color in [ColorSpace.srgbLinear].
+  /// Creates a color in [SassColor.srgbLinear].
   ///
   /// If `null` is passed for [alpha], that indicates that it's a [missing
   /// component]. In most cases, this is equivalent to the color being
@@ -363,7 +321,7 @@ class SassColor._forSpace(
     double? alpha = 1,
   ]) => SassColor._forSpace(.srgbLinear, red, green, blue, alpha);
 
-  /// Creates a color in [ColorSpace.displayP3].
+  /// Creates a color in [SassColor.displayP3].
   ///
   /// If `null` is passed for [alpha], that indicates that it's a [missing
   /// component]. In most cases, this is equivalent to the color being
@@ -379,7 +337,7 @@ class SassColor._forSpace(
     double? alpha = 1,
   ]) => SassColor._forSpace(.displayP3, red, green, blue, alpha);
 
-  /// Creates a color in [ColorSpace.displayP3Linear].
+  /// Creates a color in [SassColor.displayP3Linear].
   ///
   /// If `null` is passed for [alpha], that indicates that it's a [missing
   /// component]. In most cases, this is equivalent to the color being
@@ -395,7 +353,7 @@ class SassColor._forSpace(
     double? alpha = 1,
   ]) => SassColor._forSpace(.displayP3Linear, red, green, blue, alpha);
 
-  /// Creates a color in [ColorSpace.a98Rgb].
+  /// Creates a color in [SassColor.a98Rgb].
   ///
   /// If `null` is passed for [alpha], that indicates that it's a [missing
   /// component]. In most cases, this is equivalent to the color being
@@ -411,7 +369,7 @@ class SassColor._forSpace(
     double? alpha = 1,
   ]) => SassColor._forSpace(.a98Rgb, red, green, blue, alpha);
 
-  /// Creates a color in [ColorSpace.prophotoRgb].
+  /// Creates a color in [SassColor.prophotoRgb].
   ///
   /// If `null` is passed for [alpha], that indicates that it's a [missing
   /// component]. In most cases, this is equivalent to the color being
@@ -427,7 +385,7 @@ class SassColor._forSpace(
     double? alpha = 1,
   ]) => SassColor._forSpace(.prophotoRgb, red, green, blue, alpha);
 
-  /// Creates a color in [ColorSpace.rec2020].
+  /// Creates a color in [SassColor.rec2020].
   ///
   /// If `null` is passed for [alpha], that indicates that it's a [missing
   /// component]. In most cases, this is equivalent to the color being
@@ -443,7 +401,7 @@ class SassColor._forSpace(
     double? alpha = 1,
   ]) => SassColor._forSpace(.rec2020, red, green, blue, alpha);
 
-  /// Creates a color in [ColorSpace.xyzD50].
+  /// Creates a color in [SassColor.xyzD50].
   ///
   /// If `null` is passed for [alpha], that indicates that it's a [missing
   /// component]. In most cases, this is equivalent to the color being
@@ -455,7 +413,7 @@ class SassColor._forSpace(
   factory xyzD50(double? x, double? y, double? z, [double? alpha = 1]) =>
       SassColor._forSpace(.xyzD50, x, y, z, alpha);
 
-  /// Creates a color in [ColorSpace.xyzD65].
+  /// Creates a color in [SassColor.xyzD65].
   ///
   /// If `null` is passed for [alpha], that indicates that it's a [missing
   /// component]. In most cases, this is equivalent to the color being
@@ -467,7 +425,7 @@ class SassColor._forSpace(
   factory xyzD65(double? x, double? y, double? z, [double? alpha = 1]) =>
       SassColor._forSpace(.xyzD65, x, y, z, alpha);
 
-  /// Creates a color in [ColorSpace.lab].
+  /// Creates a color in [SassColor.lab].
   ///
   /// If `null` is passed for [alpha], that indicates that it's a [missing
   /// component]. In most cases, this is equivalent to the color being
@@ -479,7 +437,7 @@ class SassColor._forSpace(
   factory lab(double? lightness, double? a, double? b, [double? alpha = 1]) =>
       SassColor._forSpace(.lab, lightness, a, b, alpha);
 
-  /// Creates a color in [ColorSpace.lch].
+  /// Creates a color in [SassColor.lch].
   ///
   /// If `null` is passed for [alpha], that indicates that it's a [missing
   /// component]. In most cases, this is equivalent to the color being
@@ -495,7 +453,7 @@ class SassColor._forSpace(
     double? alpha = 1,
   ]) => SassColor.forSpaceInternal(.lch, lightness, chroma, hue, alpha);
 
-  /// Creates a color in [ColorSpace.oklab].
+  /// Creates a color in [SassColor.oklab].
   ///
   /// If `null` is passed for [alpha], that indicates that it's a [missing
   /// component]. In most cases, this is equivalent to the color being
@@ -507,7 +465,7 @@ class SassColor._forSpace(
   factory oklab(double? lightness, double? a, double? b, [double? alpha = 1]) =>
       SassColor._forSpace(.oklab, lightness, a, b, alpha);
 
-  /// Creates a color in [ColorSpace.oklch].
+  /// Creates a color in [SassColor.oklch].
   ///
   /// If `null` is passed for [alpha], that indicates that it's a [missing
   /// component]. In most cases, this is equivalent to the color being
@@ -712,21 +670,6 @@ class SassColor._forSpace(
     );
   }
 
-  /// If this is a legacy color, converts it to the given [space] and then
-  /// returns the given [channel].
-  ///
-  /// Otherwise, throws an exception.
-  double _legacyChannel(ColorSpace space, String channel) {
-    if (!isLegacy) {
-      throw SassScriptException(
-        "color.$channel() is only supported for legacy colors. Please use "
-        "color.channel() instead with an explicit \$space argument.",
-      );
-    }
-
-    return toSpace(space).channel(channel);
-  }
-
   /// Converts this color to [space].
   ///
   /// If [legacyMissing] is false, this will convert missing channels in legacy
@@ -761,60 +704,6 @@ class SassColor._forSpace(
   /// Returns a copy of this color that's in-gamut in the current color space.
   SassColor toGamut(GamutMapMethod method) =>
       isInGamut ? this : method.map(this);
-
-  /// Changes one or more of this color's RGB channels and returns the result.
-  @Deprecated('Use changeChannels() instead.')
-  SassColor changeRgb({int? red, int? green, int? blue, num? alpha}) {
-    if (!isLegacy) {
-      throw SassScriptException(
-        "color.changeRgb() is only supported for legacy colors. Please use "
-        "color.changeChannels() instead with an explicit \$space argument.",
-      );
-    }
-
-    return SassColor.rgb(
-      red?.toDouble() ?? channel('red'),
-      green?.toDouble() ?? channel('green'),
-      blue?.toDouble() ?? channel('blue'),
-      alpha?.toDouble() ?? this.alpha,
-    );
-  }
-
-  /// Changes one or more of this color's HSL channels and returns the result.
-  @Deprecated('Use changeChannels() instead.')
-  SassColor changeHsl({num? hue, num? saturation, num? lightness, num? alpha}) {
-    if (!isLegacy) {
-      throw SassScriptException(
-        "color.changeHsl() is only supported for legacy colors. Please use "
-        "color.changeChannels() instead with an explicit \$space argument.",
-      );
-    }
-
-    return SassColor.hsl(
-      hue?.toDouble() ?? this.hue,
-      saturation?.toDouble() ?? this.saturation,
-      lightness?.toDouble() ?? this.lightness,
-      alpha?.toDouble() ?? this.alpha,
-    ).toSpace(space);
-  }
-
-  /// Changes one or more of this color's HWB channels and returns the result.
-  @Deprecated('Use changeChannels() instead.')
-  SassColor changeHwb({num? hue, num? whiteness, num? blackness, num? alpha}) {
-    if (!isLegacy) {
-      throw SassScriptException(
-        "color.changeHsl() is only supported for legacy colors. Please use "
-        "color.changeChannels() instead with an explicit \$space argument.",
-      );
-    }
-
-    return SassColor.hwb(
-      hue?.toDouble() ?? this.hue,
-      whiteness?.toDouble() ?? this.whiteness,
-      blackness?.toDouble() ?? this.blackness,
-      alpha?.toDouble() ?? this.alpha + 0.0,
-    ).toSpace(space);
-  }
 
   /// Returns a new copy of this color with the alpha channel set to [alpha].
   SassColor changeAlpha(num alpha) => SassColor.forSpaceInternal(
@@ -1064,16 +953,6 @@ class SassColor._forSpace(
     throw SassScriptException('Undefined operation "$this - $other".');
   }
 
-  /// @nodoc
-  @override
-  @internal
-  Value dividedBy(Value other) {
-    if (other is! SassNumber && other is! SassColor) {
-      return super.dividedBy(other);
-    }
-    throw SassScriptException('Undefined operation "$this / $other".');
-  }
-
   @override
   operator ==(Object other) {
     if (other is! SassColor) return false;
@@ -1121,17 +1000,13 @@ class SassColor._forSpace(
 /// When a color is serialized in expanded mode, it should preserve its original
 /// format.
 @internal
-abstract class ColorFormat() {
+sealed class ColorFormat() {
   /// A color defined using the `rgb()` or `rgba()` functions.
-  static const rgbFunction = _ColorFormatEnum("rgbFunction");
+  static const ColorFormat rgbFunction = _ColorFormatEnum.rgbFunction;
 }
 
 /// The class for enum values of the [ColorFormat] type.
-@sealed
-class const _ColorFormatEnum(final String _name) implements ColorFormat {
-  @override
-  String toString() => _name;
-}
+enum _ColorFormatEnum implements ColorFormat { rgbFunction }
 
 /// A [ColorFormat] where the color is serialized as the exact same text that
 /// was used to specify it originally.
@@ -1139,8 +1014,7 @@ class const _ColorFormatEnum(final String _name) implements ColorFormat {
 /// This is tracked as a span rather than a string to avoid extra substring
 /// allocations.
 @internal
-@sealed
-class SpanColorFormat(
+final class SpanColorFormat(
   /// The span tracking the location in which this color was originally defined.
   final FileSpan _span,
 ) implements ColorFormat {

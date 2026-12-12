@@ -4,6 +4,8 @@
 
 import 'dart:async';
 
+import 'package:meta/meta.dart';
+
 import '../ast/sass.dart';
 import '../evaluation_context.dart';
 import '../value.dart';
@@ -18,7 +20,8 @@ typedef Callback = FutureOr<Value> Function(List<Value> arguments);
 /// may declare multiple different callbacks with multiple different sets of
 /// parameters. When the callable is invoked, the first callback with matching
 /// parameters is invoked.
-class AsyncBuiltInCallable.parsed(
+@internal
+interface class AsyncBuiltInCallable.parsed(
   @override final String name,
 
   /// This callable's parameters.

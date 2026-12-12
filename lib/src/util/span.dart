@@ -3,6 +3,7 @@
 // https://opensource.org/licenses/MIT.
 
 import 'package:charcode/charcode.dart';
+import 'package:meta/meta.dart';
 import 'package:source_span/source_span.dart';
 import 'package:string_scanner/string_scanner.dart';
 
@@ -16,8 +17,10 @@ import 'lazy_file_span.dart';
 ///
 /// This is used for fake AST nodes that will never be presented to the user, as
 /// well as for embedded compilation failures that have no associated spans.
+@internal
 final bogusSpan = SourceFile.decoded([]).span(0);
 
+@internal
 extension SpanExtensions on FileSpan {
   /// Returns this span with all whitespace and comments trimmed from both
   /// sides.
@@ -144,6 +147,12 @@ extension SpanExtensions on FileSpan {
       file.url == target.file.url &&
       start.offset <= target.start.offset &&
       end.offset >= target.end.offset;
+
+  /// Whether this [FileSpan] covers the same region as [other].
+  bool equals(FileSpan other) =>
+      file.url == other.file.url &&
+      start.offset == other.start.offset &&
+      end.offset == other.end.offset;
 }
 
 /// Consumes an identifier from [scanner].

@@ -12,6 +12,7 @@ import 'package:test_descriptor/test_descriptor.dart' as d;
 
 import 'package:sass/sass.dart';
 import 'package:sass/src/exception.dart';
+import 'package:sass/src/io.dart';
 
 import 'dart_api/test_importer.dart';
 
@@ -26,7 +27,7 @@ void main() {
       var css = compile(
         d.path("test.scss"),
         importers: [FilesystemImporter(d.path('subdir'))],
-      );
+      ).css;
       expect(css, equals("a {\n  b: c;\n}"));
     });
 
@@ -45,7 +46,7 @@ void main() {
           FilesystemImporter(d.path('first')),
           FilesystemImporter(d.path('second')),
         ],
-      );
+      ).css;
       expect(css, equals("a {\n  b: from-first;\n}"));
     });
   });
@@ -55,7 +56,7 @@ void main() {
       await d.dir("subdir", [d.file("subtest.scss", "a {b: c}")]).create();
       await d.file("test.scss", '@use "subtest.scss";').create();
 
-      var css = compile(d.path("test.scss"), loadPaths: [d.path('subdir')]);
+      var css = compile(d.path("test.scss"), loadPaths: [d.path('subdir')]).css;
       expect(css, equals("a {\n  b: c;\n}"));
     });
 
@@ -63,7 +64,7 @@ void main() {
       await d.dir("subdir", [d.file("_subtest.scss", "a {b: c}")]).create();
       await d.file("test.scss", '@use "subtest.scss";').create();
 
-      var css = compile(d.path("test.scss"), loadPaths: [d.path('subdir')]);
+      var css = compile(d.path("test.scss"), loadPaths: [d.path('subdir')]).css;
       expect(css, equals("a {\n  b: c;\n}"));
     });
 
@@ -71,7 +72,7 @@ void main() {
       await d.dir("subdir", [d.file("subtest.scss", "a {b: c}")]).create();
       await d.file("test.scss", '@use "subtest";').create();
 
-      var css = compile(d.path("test.scss"), loadPaths: [d.path('subdir')]);
+      var css = compile(d.path("test.scss"), loadPaths: [d.path('subdir')]).css;
       expect(css, equals("a {\n  b: c;\n}"));
     });
 
@@ -79,7 +80,7 @@ void main() {
       await d.dir("subdir", [d.file("subtest.sass", "a\n  b: c")]).create();
       await d.file("test.scss", '@use "subtest";').create();
 
-      var css = compile(d.path("test.scss"), loadPaths: [d.path('subdir')]);
+      var css = compile(d.path("test.scss"), loadPaths: [d.path('subdir')]).css;
       expect(css, equals("a {\n  b: c;\n}"));
     });
 
@@ -95,7 +96,7 @@ void main() {
       var css = compile(
         d.path("test.scss"),
         loadPaths: [d.path('first'), d.path('second')],
-      );
+      ).css;
       expect(css, equals("a {\n  b: from-first;\n}"));
     });
   });
@@ -109,7 +110,7 @@ void main() {
         Package('fake_package', p.toUri(d.path('subdir/'))),
       ]);
 
-      var css = compile(d.path("test.scss"), packageConfig: config);
+      var css = compile(d.path("test.scss"), packageConfig: config).css;
       expect(css, equals("a {\n  b: 3;\n}"));
     });
 
@@ -124,7 +125,7 @@ void main() {
         Package('fake_package', p.toUri(d.path('subdir/'))),
       ]);
 
-      var css = compile(d.path("test.scss"), packageConfig: config);
+      var css = compile(d.path("test.scss"), packageConfig: config).css;
       expect(css, equals("a {\n  b: 3;\n}"));
     });
 
@@ -134,7 +135,8 @@ void main() {
           .create();
 
       expect(
-        () => compile(d.path("test.scss"), packageConfig: PackageConfig([])),
+        () =>
+            compile(d.path("test.scss"), packageConfig: PackageConfig([])).css,
         throwsA(const TypeMatcher<SassRuntimeException>()),
       );
     });
@@ -151,7 +153,7 @@ void main() {
       var css = compile(
         d.path("test.scss"),
         importers: [FilesystemImporter(d.path('subdir'))],
-      );
+      ).css;
       expect(css, equals("a {\n  b: from-relative;\n}"));
     });
 
@@ -167,9 +169,9 @@ void main() {
       var css = compileString(
         '@use "other";',
         importer: FilesystemImporter(d.path('original')),
-        url: p.toUri(d.path('original/test.scss')),
+        url: p.toUri(p.canonicalize(d.path('original/test.scss'))),
         importers: [FilesystemImporter(d.path('other'))],
-      );
+      ).css;
       expect(css, equals("a {\n  b: from-original;\n}"));
     });
 
@@ -179,7 +181,7 @@ void main() {
         importers: [
           TestImporter(
             (url) => url.scheme == 'first' ? url : null,
-            (url) => ImporterResult('a {from: first}', indented: false),
+            (url) => ImporterResult('a {from: first}', syntax: .scss),
           ),
           // This importer should only be invoked once, because when the
           // "first:other" import is resolved it should be passed to the first
@@ -189,10 +191,10 @@ void main() {
               (url) => url.scheme == 'second' ? url : null,
               count: 1,
             ),
-            (url) => ImporterResult('@use "first:other";', indented: false),
+            (url) => ImporterResult('@use "first:other";', syntax: .scss),
           ),
         ],
-      );
+      ).css;
       expect(css, equals("a {\n  from: first;\n}"));
     });
 
@@ -209,7 +211,7 @@ void main() {
         d.path("test.scss"),
         importers: [FilesystemImporter(d.path('importer'))],
         loadPaths: [d.path('load-path')],
-      );
+      ).css;
       expect(css, equals("a {\n  b: from-importer;\n}"));
     });
 
@@ -234,7 +236,7 @@ void main() {
         packageConfig: PackageConfig([
           Package('fake_package', p.toUri(d.path('package/'))),
         ]),
-      );
+      ).css;
       expect(css, equals("a {\n  b: from-importer;\n}"));
     });
   });
@@ -243,7 +245,7 @@ void main() {
     group("= true", () {
       test("doesn't emit @charset for a pure-ASCII stylesheet", () {
         expect(
-          compileString("a {b: c}"),
+          compileString("a {b: c}").css,
           equalsIgnoringWhitespace("""
             a {
               b: c;
@@ -254,7 +256,7 @@ void main() {
 
       test("emits @charset with expanded output", () async {
         expect(
-          compileString("a {b: 👭}"),
+          compileString("a {b: 👭}").css,
           equalsIgnoringWhitespace("""
             @charset "UTF-8";
             a {
@@ -266,7 +268,7 @@ void main() {
 
       test("emits a BOM with compressed output", () async {
         expect(
-          compileString("a {b: 👭}", style: .compressed),
+          compileString("a {b: 👭}", style: .compressed).css,
           equals("\u{FEFF}a{b:👭}"),
         );
       });
@@ -275,7 +277,7 @@ void main() {
     group("= false", () {
       test("doesn't emit @charset with expanded output", () async {
         expect(
-          compileString("a {b: 👭}", charset: false),
+          compileString("a {b: 👭}", charset: false).css,
           equalsIgnoringWhitespace("""
             a {
               b: 👭;
@@ -286,7 +288,7 @@ void main() {
 
       test("emits a BOM with compressed output", () async {
         expect(
-          compileString("a {b: 👭}", charset: false, style: .compressed),
+          compileString("a {b: 👭}", charset: false, style: .compressed).css,
           equals("a{b:👭}"),
         );
       });
@@ -295,21 +297,22 @@ void main() {
 
   group("loadedUrls", () {
     group("contains the entrypoint's URL", () {
-      group("in compileStringToResult()", () {
+      group("in compileString()", () {
         test("if it's given", () {
-          var result = compileStringToResult("a {b: c}", url: "source.scss");
-          expect(result.loadedUrls, equals([Uri.parse("source.scss")]));
+          var url = p.toUri(canonicalize("source.scss"));
+          var result = compileString("a {b: c}", url: url);
+          expect(result.loadedUrls, equals([url]));
         });
 
         test("unless it's not given", () {
-          var result = compileStringToResult("a {b: c}");
+          var result = compileString("a {b: c}");
           expect(result.loadedUrls, isEmpty);
         });
       });
 
-      test("in compileToResult()", () async {
+      test("in compile()", () async {
         await d.file("input.scss", "a {b: c};").create();
-        var result = compileToResult(d.path('input.scss'));
+        var result = compile(d.path('input.scss'));
         expect(result.loadedUrls, equals([p.toUri(d.path('input.scss'))]));
       });
     });
@@ -317,7 +320,7 @@ void main() {
     test("contains a URL loaded via @import", () async {
       await d.file("_other.scss", "a {b: c}").create();
       await d.file("input.scss", "@import 'other';").create();
-      var result = compileToResult(
+      var result = compile(
         d.path('input.scss'),
         silenceDeprecations: [.import],
       );
@@ -327,14 +330,14 @@ void main() {
     test("contains a URL loaded via @use", () async {
       await d.file("_other.scss", "a {b: c}").create();
       await d.file("input.scss", "@use 'other';").create();
-      var result = compileToResult(d.path('input.scss'));
+      var result = compile(d.path('input.scss'));
       expect(result.loadedUrls, contains(p.toUri(d.path('_other.scss'))));
     });
 
     test("contains a URL loaded via @forward", () async {
       await d.file("_other.scss", "a {b: c}").create();
       await d.file("input.scss", "@forward 'other';").create();
-      var result = compileToResult(d.path('input.scss'));
+      var result = compile(d.path('input.scss'));
       expect(result.loadedUrls, contains(p.toUri(d.path('_other.scss'))));
     });
 
@@ -344,7 +347,7 @@ void main() {
         @use 'sass:meta';
         @include meta.load-css('other');
       """).create();
-      var result = compileToResult(d.path('input.scss'));
+      var result = compile(d.path('input.scss'));
       expect(result.loadedUrls, contains(p.toUri(d.path('_other.scss'))));
     });
 
@@ -357,7 +360,7 @@ void main() {
         @use 'sass:meta';
         @include meta.load-css('venus');
       """).create();
-      var result = compileToResult(
+      var result = compile(
         d.path('mercury.scss'),
         silenceDeprecations: [.import],
       );
@@ -384,7 +387,7 @@ void main() {
           @include meta.load-css("other.scss");
         """,
         loadPaths: [d.sandbox],
-      ),
+      ).then((result) => result.css),
       completion(equals("/**/ /**/")),
     );
 

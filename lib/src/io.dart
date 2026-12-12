@@ -4,6 +4,7 @@
 
 import 'dart:isolate';
 
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:pub_semver/pub_semver.dart';
 
@@ -48,6 +49,7 @@ Version get dartSassVersion {
 }
 
 /// Returns the canonical form of `path` on disk.
+@internal
 String canonicalize(String path) => _couldBeCaseInsensitive
     ? _realCasePath(p.normalize(p.absolute(path)))
     : p.canonicalize(path);

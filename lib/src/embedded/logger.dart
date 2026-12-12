@@ -2,6 +2,7 @@
 // MIT-style license that can be found in the LICENSE file or at
 // https://opensource.org/licenses/MIT.
 
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:source_span/source_span.dart';
 import 'package:stack_trace/stack_trace.dart';
@@ -15,6 +16,7 @@ import 'embedded_sass.pb.dart' hide SourceSpan;
 import 'utils.dart';
 
 /// A Sass logger that sends log messages as `LogEvent`s.
+@internal
 final class EmbeddedLogger(
   /// The [CompilationDispatcher] to which to send events.
   final CompilationDispatcher _dispatcher, {
@@ -24,23 +26,21 @@ final class EmbeddedLogger(
 
   /// Whether the formatted message should use ASCII encoding.
   final bool _ascii = false,
-}) extends LoggerWithDeprecationType {
+}) implements Logger {
   @override
   void debug(String message, SourceSpan span) {
     _dispatcher.sendLog(
       OutboundMessage_LogEvent()
-        ..type = LogEventType.DEBUG
+        ..type = .DEBUG
         ..message = message
         ..span = protofySpan(span)
         ..formatted =
-            '${span.start.sourceUrl.andThen(p.prettyUri) ?? '-'}:'
-            '${span.start.line + 1} '
-            '${_color ? '\u001b[1mDebug\u001b[0m' : 'DEBUG'}: $message\n',
+            '${span.start.sourceUrl.andThen(p.prettyUri) ?? '-'}:${span.start.line + 1} ${_color ? '\u001b[1mDebug\u001b[0m' : 'DEBUG'}: $message\n',
     );
   }
 
   @override
-  void internalWarn(
+  void warn(
     String message, {
     FileSpan? span,
     Trace? trace,
@@ -73,9 +73,7 @@ final class EmbeddedLogger(
     }, ascii: _ascii);
 
     var event = OutboundMessage_LogEvent()
-      ..type = deprecation != null
-          ? LogEventType.DEPRECATION_WARNING
-          : LogEventType.WARNING
+      ..type = deprecation != null ? .DEPRECATION_WARNING : .WARNING
       ..message = message
       ..formatted = formatted;
     if (span != null) event.span = protofySpan(span);

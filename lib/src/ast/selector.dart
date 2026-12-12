@@ -5,13 +5,10 @@
 import 'package:meta/meta.dart';
 import 'package:source_span/source_span.dart';
 
-import '../evaluation_context.dart';
-import '../exception.dart';
 import '../visitor/any_selector.dart';
 import '../visitor/interface/selector.dart';
 import '../visitor/serialize.dart';
 import 'node.dart';
-import 'selector/complex.dart';
 import 'selector/list.dart';
 import 'selector/parent.dart';
 import 'selector/placeholder.dart';
@@ -47,7 +44,7 @@ abstract base class Selector(@override final FileSpan span) implements AstNode {
   ///
   /// @nodoc
   @internal
-  bool get isInvisible => accept(const _IsInvisibleVisitor(includeBogus: true));
+  bool get isInvisible => accept(const _IsInvisibleVisitor());
 
   /// Whether this selector contains a [ParentSelector].
   ///
@@ -55,51 +52,6 @@ abstract base class Selector(@override final FileSpan span) implements AstNode {
   @internal
   bool get containsParentSelector =>
       accept(const _ContainsParentSelectorVisitor());
-
-  // Whether this selector would be invisible even if it didn't have bogus
-  // combinators.
-  ///
-  /// @nodoc
-  @internal
-  bool get isInvisibleOtherThanBogusCombinators =>
-      accept(const _IsInvisibleVisitor(includeBogus: false));
-
-  /// Whether this selector is not valid CSS.
-  ///
-  /// This includes both selectors that are useful exclusively for build-time
-  /// nesting (`> .foo)` and selectors with invalid combiantors that are still
-  /// supported for backwards-compatibility reasons (`.foo + ~ .bar`).
-  bool get isBogus =>
-      accept(const _IsBogusVisitor(includeLeadingCombinator: true));
-
-  /// Whether this selector is bogus other than having a leading combinator.
-  ///
-  /// @nodoc
-  @internal
-  bool get isBogusOtherThanLeadingCombinator =>
-      accept(const _IsBogusVisitor(includeLeadingCombinator: false));
-
-  /// Whether this is a useless selector (that is, it's bogus _and_ it can't be
-  /// transformed into valid CSS by `@extend` or nesting).
-  ///
-  /// @nodoc
-  @internal
-  bool get isUseless => accept(const _IsUselessVisitor());
-
-  /// Prints a warning if `this` is a bogus selector.
-  ///
-  /// This may only be called from within a custom Sass function. This will
-  /// throw a [SassException] in Dart Sass 2.0.0.
-  void assertNotBogus({String? name}) {
-    if (!isBogus) return;
-    warnForDeprecation(
-      '${name == null ? '' : '\$$name: '}$this is not valid CSS.\n'
-      'This will be an error in Dart Sass 2.0.0.\n'
-      '\n'
-      'More info: https://sass-lang.com/d/bogus-combinators',
-      .bogusCombinators,
-    );
-  }
 
   /// Calls the appropriate visit method on [visitor].
   T accept<T>(SelectorVisitor<T> visitor);
@@ -109,18 +61,10 @@ abstract base class Selector(@override final FileSpan span) implements AstNode {
 }
 
 /// The visitor used to implement [Selector.isInvisible].
-class const _IsInvisibleVisitor({
-  /// Whether to consider selectors with bogus combinators invisible.
-  required final bool includeBogus,
-}) with AnySelectorVisitor {
+final class const _IsInvisibleVisitor() with AnySelectorVisitor {
   @override
   bool visitSelectorList(SelectorList list) =>
       list.components.every(visitComplexSelector);
-
-  @override
-  bool visitComplexSelector(ComplexSelector complex) =>
-      super.visitComplexSelector(complex) ||
-      (includeBogus && complex.isBogusOtherThanLeadingCombinator);
 
   @override
   bool visitPlaceholderSelector(PlaceholderSelector placeholder) => true;
@@ -132,64 +76,15 @@ class const _IsInvisibleVisitor({
       // it means "doesn't match this selector that matches nothing", so it's
       // equivalent to *. If the entire compound selector is composed of `:not`s
       // with invisible lists, the serializer emits it as `*`.
-      return pseudo.name == 'not'
-          ? (includeBogus && selector.isBogus)
-          : selector.accept(this);
+      return pseudo.name != 'not' && selector.accept(this);
     } else {
       return false;
     }
   }
 }
 
-/// The visitor used to implement [Selector.isBogus].
-class const _IsBogusVisitor({
-  /// Whether to consider selectors with leading combinators as bogus.
-  required final bool includeLeadingCombinator,
-}) with AnySelectorVisitor {
-  @override
-  bool visitComplexSelector(ComplexSelector complex) {
-    if (complex.components.isEmpty) {
-      return complex.leadingCombinators.isNotEmpty;
-    } else {
-      return complex.leadingCombinators.length >
-              (includeLeadingCombinator ? 0 : 1) ||
-          complex.components.last.combinators.isNotEmpty ||
-          complex.components.any(
-            (component) =>
-                component.combinators.length > 1 ||
-                component.selector.accept(this),
-          );
-    }
-  }
-
-  @override
-  bool visitPseudoSelector(PseudoSelector pseudo) {
-    var selector = pseudo.selector;
-    if (selector == null) return false;
-
-    // The CSS spec specifically allows leading combinators in `:has()`.
-    return pseudo.name == 'has'
-        ? selector.isBogusOtherThanLeadingCombinator
-        : selector.isBogus;
-  }
-}
-
-/// The visitor used to implement [Selector.isUseless].
-class const _IsUselessVisitor() with AnySelectorVisitor {
-  @override
-  bool visitComplexSelector(ComplexSelector complex) =>
-      complex.leadingCombinators.length > 1 ||
-      complex.components.any(
-        (component) =>
-            component.combinators.length > 1 || component.selector.accept(this),
-      );
-
-  @override
-  bool visitPseudoSelector(PseudoSelector pseudo) => pseudo.isBogus;
-}
-
 /// The visitor used to implement [Selector.containsParentSelector].
-class const _ContainsParentSelectorVisitor() with AnySelectorVisitor {
+final class const _ContainsParentSelectorVisitor() with AnySelectorVisitor {
   @override
   bool visitParentSelector(ParentSelector _) => true;
 }

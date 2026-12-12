@@ -3,6 +3,7 @@
 // https://opensource.org/licenses/MIT.
 
 import 'package:collection/collection.dart';
+import 'package:meta/meta.dart';
 import 'package:pub_semver/pub_semver.dart';
 import 'package:source_span/source_span.dart';
 import 'package:stack_trace/stack_trace.dart';
@@ -18,6 +19,7 @@ const _maxRepetitions = 5;
 /// A logger that wraps an inner logger to have special handling for
 /// deprecation warnings, silencing, making fatal, enabling future, and/or
 /// limiting repetition based on its inputs.
+@internal
 final class DeprecationProcessingLogger(
   final Logger _inner, {
 
@@ -37,7 +39,7 @@ final class DeprecationProcessingLogger(
   /// Whether repetitions of the same warning should be limited to no more than
   /// [_maxRepetitions].
   final bool limitRepetition = true,
-}) extends LoggerWithDeprecationType {
+}) implements Logger {
   /// A map of how many times each deprecation has been emitted by this logger.
   final _warningCounts = <Deprecation, int>{};
 
@@ -102,7 +104,7 @@ final class DeprecationProcessingLogger(
   }
 
   @override
-  void internalWarn(
+  void warn(
     String message, {
     FileSpan? span,
     Trace? trace,
@@ -153,16 +155,7 @@ final class DeprecationProcessingLogger(
       if (count > _maxRepetitions) return;
     }
 
-    if (_inner case LoggerWithDeprecationType inner) {
-      inner.internalWarn(
-        message,
-        span: span,
-        trace: trace,
-        deprecation: deprecation,
-      );
-    } else {
-      _inner.warn(message, span: span, trace: trace, deprecation: true);
-    }
+    _inner.warn(message, span: span, trace: trace, deprecation: deprecation);
   }
 
   @override
@@ -180,8 +173,7 @@ final class DeprecationProcessingLogger(
         .sum;
     if (total > 0) {
       _inner.warn(
-        "$total repetitive deprecation warnings omitted."
-        "${js ? "" : "\nRun in verbose mode to see all warnings."}",
+        "$total repetitive deprecation warnings omitted.${js ? "" : "\nRun in verbose mode to see all warnings."}",
       );
     }
   }

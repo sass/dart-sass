@@ -4,6 +4,7 @@
 
 import 'dart:async';
 
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 
 import '../io.dart';
@@ -22,6 +23,7 @@ bool get fromImport =>
     false);
 
 /// The CanonicalizeContext of the current load.
+@internal
 CanonicalizeContext get canonicalizeContext => switch (Zone
     .current[#_canonicalizeContext]) {
   null => throw StateError(
@@ -35,6 +37,7 @@ CanonicalizeContext get canonicalizeContext => switch (Zone
 
 /// Runs [callback] in a context where [fromImport] returns `true` and
 /// [resolveImportPath] uses `@import` semantics rather than `@use` semantics.
+@internal
 T inImportRule<T>(T Function() callback) =>
     switch (Zone.current[#_canonicalizeContext]) {
       null => runZoned(
@@ -48,6 +51,7 @@ T inImportRule<T>(T Function() callback) =>
     };
 
 /// Runs [callback] in the given context.
+@internal
 T withCanonicalizeContext<T>(
   CanonicalizeContext? context,
   T Function() callback,
@@ -57,6 +61,7 @@ T withCanonicalizeContext<T>(
 ///
 /// This tries to fill in extensions and partial prefixes and check for a
 /// directory default. If no file can be found, it returns `null`.
+@internal
 String? resolveImportPath(String path) {
   var extension = p.extension(path);
   if (extension == '.sass' || extension == '.scss' || extension == '.css') {
@@ -111,13 +116,8 @@ String? _exactlyOne(List<String> paths) => switch (paths) {
   [] => null,
   [var path] => path,
   _ =>
-    throw "It's not clear which file to import. Found:\n"
-        "${_pathList(paths)}",
+    throw "It's not clear which file to import. Found:\n${paths.map((path) => "  ${p.prettyUri(p.toUri(path))}").join("\n")}",
 };
-
-/// Formats [paths] into a human-readable list.
-String _pathList(List<String> paths) =>
-    paths.map((path) => "  ${p.prettyUri(p.toUri(path))}").join("\n");
 
 /// If [fromImport] is `true`, invokes callback and returns the result.
 ///
@@ -128,4 +128,5 @@ T? _ifInImport<T>(T Function() callback) => fromImport ? callback() : null;
 final _urlSchemeRegExp = RegExp(r"^[a-z0-9+.-]+$");
 
 /// Returns whether [scheme] is a valid URL scheme.
+@internal
 bool isValidUrlScheme(String scheme) => _urlSchemeRegExp.hasMatch(scheme);

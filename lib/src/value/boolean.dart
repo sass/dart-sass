@@ -20,8 +20,7 @@ const sassFalse = SassBoolean._(false);
 /// A SassScript boolean value.
 ///
 /// {@category Value}
-@sealed
-class const SassBoolean._(
+final class const SassBoolean._(
   /// Whether this value is `true` or `false`.
   final bool value,
 ) extends Value {

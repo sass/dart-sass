@@ -3,6 +3,7 @@
 // https://opensource.org/licenses/MIT.
 
 import 'package:charcode/charcode.dart';
+import 'package:meta/meta.dart';
 
 import '../ast/css.dart';
 import '../util/span.dart';
@@ -10,8 +11,12 @@ import '../utils.dart';
 import 'parser.dart';
 
 /// A parser for `@media` queries.
-class MediaQueryParser(super.contents, {super.url, super.interpolationMap})
-    extends Parser {
+@internal
+final class MediaQueryParser(
+  super.contents, {
+  super.url,
+  super.interpolationMap,
+}) extends Parser {
   List<CssMediaQuery> parse() {
     return wrapSpanFormatException(() {
       var queries = <CssMediaQuery>[];

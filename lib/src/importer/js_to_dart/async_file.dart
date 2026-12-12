@@ -5,6 +5,7 @@
 import 'dart:async';
 
 import 'package:cli_pkg/js.dart';
+import 'package:meta/meta.dart';
 import 'package:node_interop/js.dart';
 import 'package:node_interop/util.dart';
 
@@ -18,13 +19,16 @@ import '../utils.dart';
 
 /// A wrapper for a potentially-asynchronous JS API file importer that exposes
 /// it as a Dart [AsyncImporter].
+@internal
 final class JSToDartAsyncFileImporter(
   /// The wrapped `findFileUrl` function.
   final Object? Function(String, CanonicalizeContext) _findFileUrl,
 ) extends AsyncImporter {
   @override
   FutureOr<Uri?> canonicalize(Uri url) async {
-    if (url.scheme == 'file') return FilesystemImporter.cwd.canonicalize(url);
+    if (url.scheme == 'file') {
+      return FilesystemImporter.noLoadPath.canonicalize(url);
+    }
 
     var result = wrapJSExceptions(
       () => _findFileUrl(url.toString(), canonicalizeContext),
@@ -45,19 +49,19 @@ final class JSToDartAsyncFileImporter(
       );
     }
 
-    return FilesystemImporter.cwd.canonicalize(resultUrl);
+    return FilesystemImporter.noLoadPath.canonicalize(resultUrl);
   }
 
   @override
-  ImporterResult? load(Uri url) => FilesystemImporter.cwd.load(url);
+  ImporterResult? load(Uri url) => FilesystemImporter.noLoadPath.load(url);
 
   @override
   DateTime modificationTime(Uri url) =>
-      FilesystemImporter.cwd.modificationTime(url);
+      FilesystemImporter.noLoadPath.modificationTime(url);
 
   @override
   bool couldCanonicalize(Uri url, Uri canonicalUrl) =>
-      FilesystemImporter.cwd.couldCanonicalize(url, canonicalUrl);
+      FilesystemImporter.noLoadPath.couldCanonicalize(url, canonicalUrl);
 
   @override
   bool isNonCanonicalScheme(String scheme) => scheme != 'file';

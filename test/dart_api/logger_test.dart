@@ -22,16 +22,11 @@ void main() {
           @mixin foo {@warn heck}
           @include foo;
         ''',
-        logger: _TestLogger.withWarn((
-          message, {
-          span,
-          trace,
-          deprecation = false,
-        }) {
+        logger: _TestLogger.withWarn((message, {span, trace, deprecation}) {
           expect(message, equals("heck"));
           expect(span, isNull);
           expect(trace!.frames.first.member, equals('foo()'));
-          expect(deprecation, isFalse);
+          expect(deprecation, isNull);
           mustBeCalled();
         }),
       );
@@ -41,12 +36,7 @@ void main() {
       var mustBeCalled = expectAsync0(() {});
       compileString(
         '@warn #abc',
-        logger: _TestLogger.withWarn((
-          message, {
-          span,
-          trace,
-          deprecation = false,
-        }) {
+        logger: _TestLogger.withWarn((message, {span, trace, deprecation}) {
           expect(message, equals("#abc"));
           mustBeCalled();
         }),
@@ -57,12 +47,7 @@ void main() {
       var mustBeCalled = expectAsync0(() {});
       compileString(
         '@warn null',
-        logger: _TestLogger.withWarn((
-          message, {
-          span,
-          trace,
-          deprecation = false,
-        }) {
+        logger: _TestLogger.withWarn((message, {span, trace, deprecation}) {
           expect(message, isEmpty);
           mustBeCalled();
         }),
@@ -113,12 +98,7 @@ void main() {
     var mustBeCalled = expectAsync0(() {});
     compileString(
       'a {b: c && d}',
-      logger: _TestLogger.withWarn((
-        message, {
-        span,
-        trace,
-        deprecation = false,
-      }) {
+      logger: _TestLogger.withWarn((message, {span, trace, deprecation}) {
         expect(message, contains('"&&" means two copies'));
 
         expect(span!.start.line, equals(0));
@@ -127,7 +107,7 @@ void main() {
         expect(span.end.column, equals(10));
 
         expect(trace!.frames.first.member, equals('root stylesheet'));
-        expect(deprecation, isFalse);
+        expect(deprecation, isNull);
         mustBeCalled();
       }),
     );
@@ -140,12 +120,7 @@ void main() {
         @mixin foo {#{blue} {x: y}}
         @include foo;
       ''',
-      logger: _TestLogger.withWarn((
-        message, {
-        span,
-        trace,
-        deprecation = false,
-      }) {
+      logger: _TestLogger.withWarn((message, {span, trace, deprecation}) {
         expect(message, contains("color value blue"));
 
         expect(span!.start.line, equals(0));
@@ -154,7 +129,7 @@ void main() {
         expect(span.end.column, equals(26));
 
         expect(trace!.frames.first.member, equals('foo()'));
-        expect(deprecation, isFalse);
+        expect(deprecation, isNull);
         mustBeCalled();
       }),
     );
@@ -170,7 +145,7 @@ void main() {
             a {b: bar()}
           """,
           functions: [
-            Callable(
+            Callable.function(
               "foo",
               "",
               expectAsync1((_) {
@@ -179,12 +154,7 @@ void main() {
               }),
             ),
           ],
-          logger: _TestLogger.withWarn((
-            message, {
-            span,
-            trace,
-            deprecation = false,
-          }) {
+          logger: _TestLogger.withWarn((message, {span, trace, deprecation}) {
             expect(message, equals("heck"));
 
             expect(span!.start.line, equals(0));
@@ -193,7 +163,7 @@ void main() {
             expect(span.end.column, equals(42));
 
             expect(trace!.frames.first.member, equals('bar()'));
-            expect(deprecation, isFalse);
+            expect(deprecation, isNull);
             mustBeCalled();
           }),
         );
@@ -207,7 +177,7 @@ void main() {
             a {b: bar()}
           """,
           functions: [
-            AsyncCallable(
+            AsyncCallable.function(
               "foo",
               "",
               expectAsync1((_) async {
@@ -216,12 +186,7 @@ void main() {
               }),
             ),
           ],
-          logger: _TestLogger.withWarn((
-            message, {
-            span,
-            trace,
-            deprecation = false,
-          }) {
+          logger: _TestLogger.withWarn((message, {span, trace, deprecation}) {
             expect(message, equals("heck"));
 
             expect(span!.start.line, equals(0));
@@ -230,7 +195,7 @@ void main() {
             expect(span.end.column, equals(42));
 
             expect(trace!.frames.first.member, equals('bar()'));
-            expect(deprecation, isFalse);
+            expect(deprecation, isNull);
             mustBeCalled();
           }),
         );
@@ -244,22 +209,17 @@ void main() {
             a {b: bar()}
           """,
           functions: [
-            AsyncCallable(
+            AsyncCallable.function(
               "foo",
               "",
               expectAsync1((_) async {
-                await Future.pause(.zero);
+                await Future.pause();
                 warn("heck");
                 return sassNull;
               }),
             ),
           ],
-          logger: _TestLogger.withWarn((
-            message, {
-            span,
-            trace,
-            deprecation = false,
-          }) {
+          logger: _TestLogger.withWarn((message, {span, trace, deprecation}) {
             expect(message, equals("heck"));
 
             expect(span!.start.line, equals(0));
@@ -268,7 +228,7 @@ void main() {
             expect(span.end.column, equals(42));
 
             expect(trace!.frames.first.member, equals('bar()'));
-            expect(deprecation, isFalse);
+            expect(deprecation, isNull);
             mustBeCalled();
           }),
         );
@@ -282,15 +242,10 @@ void main() {
         importers: [
           TestImporter((url) => Uri.parse("u:$url"), (url) {
             warn("heck");
-            return ImporterResult("", indented: false);
+            return ImporterResult("", syntax: .scss);
           }),
         ],
-        logger: _TestLogger.withWarn((
-          message, {
-          span,
-          trace,
-          deprecation = false,
-        }) {
+        logger: _TestLogger.withWarn((message, {span, trace, deprecation}) {
           expect(message, equals("heck"));
 
           expect(span!.start.line, equals(0));
@@ -299,7 +254,7 @@ void main() {
           expect(span.end.column, equals(10));
 
           expect(trace!.frames.first.member, equals('@use'));
-          expect(deprecation, isFalse);
+          expect(deprecation, isNull);
           mustBeCalled();
         }),
       );
@@ -310,7 +265,7 @@ void main() {
       compileString(
         "a {b: foo()}",
         functions: [
-          Callable(
+          Callable.function(
             "foo",
             "",
             expectAsync1((_) {
@@ -319,14 +274,9 @@ void main() {
             }),
           ),
         ],
-        logger: _TestLogger.withWarn((
-          message, {
-          span,
-          trace,
-          deprecation = false,
-        }) {
+        logger: _TestLogger.withWarn((message, {span, trace, deprecation}) {
           expect(message, equals("heck"));
-          expect(deprecation, isTrue);
+          expect(deprecation, equals(Deprecation.userAuthored));
           mustBeCalled();
         }),
       );
@@ -335,8 +285,13 @@ void main() {
 }
 
 /// A [Logger] whose [warn] and [debug] methods are provided by callbacks.
-class _TestLogger implements Logger {
-  final void Function(String, {FileSpan? span, Trace? trace, bool deprecation})
+final class _TestLogger implements Logger {
+  final void Function(
+    String, {
+    FileSpan? span,
+    Trace? trace,
+    Deprecation? deprecation,
+  })
   _warn;
   final void Function(String, SourceSpan) _debug;
 
@@ -349,7 +304,7 @@ class _TestLogger implements Logger {
     String message, {
     FileSpan? span,
     Trace? trace,
-    bool deprecation = false,
+    Deprecation? deprecation,
   }) => _warn(message, span: span, trace: trace, deprecation: deprecation);
 
   @override

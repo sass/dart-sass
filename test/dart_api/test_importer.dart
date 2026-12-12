@@ -6,7 +6,7 @@ import 'package:sass/sass.dart';
 
 /// An [Importer] whose [canonicalize] and [load] methods are provided by
 /// closures.
-class TestImporter(
+final class TestImporter(
   final Uri? Function(Uri url) _canonicalize,
   final ImporterResult? Function(Uri url) _load, {
   Iterable<String>? nonCanonicalSchemes,

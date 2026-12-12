@@ -39,11 +39,14 @@ final _knownCompatibilitiesByUnit = {
 /// numerator unit.
 ///
 /// {@category Value}
-@sealed
-class SingleUnitSassNumber(super.value, final String _unit, [super.asSlash])
-    extends SassNumber {
+@internal
+final class SingleUnitSassNumber(
+  super.value,
+  final String _unit, [
+  super.asSlash,
+]) extends SassNumber {
   @override
-  List<String> get numeratorUnits => List.unmodifiableOf([_unit]);
+  List<String> get numeratorUnits => List.unmodifiable([_unit]);
 
   @override
   List<String> get denominatorUnits => const [];
@@ -59,10 +62,6 @@ class SingleUnitSassNumber(super.value, final String _unit, [super.asSlash])
   @override
   SassNumber withValue(num value) =>
       SingleUnitSassNumber(value.toDouble(), _unit);
-
-  @override
-  SassNumber withSlash(SassNumber numerator, SassNumber denominator) =>
-      SingleUnitSassNumber(value, _unit, (numerator, denominator));
 
   @override
   bool hasUnit(String unit) => unit == _unit;

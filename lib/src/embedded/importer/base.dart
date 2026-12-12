@@ -9,6 +9,7 @@ import '../compilation_dispatcher.dart';
 
 /// An abstract base class for importers that communicate with the host in some
 /// way.
+@internal
 abstract base class ImporterBase(
   /// The [CompilationDispatcher] to which to send requests.
   @protected final CompilationDispatcher dispatcher,

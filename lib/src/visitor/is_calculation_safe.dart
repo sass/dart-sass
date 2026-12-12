@@ -16,7 +16,8 @@ import 'interface/expression.dart';
 /// context.
 ///
 /// This should be used through [Expression.isCalculationSafe].
-class const IsCalculationSafeVisitor() implements ExpressionVisitor<bool> {
+final class const IsCalculationSafeVisitor()
+    implements ExpressionVisitor<bool> {
   @override
   bool visitBinaryOperationExpression(BinaryOperationExpression node) =>
       (const <BinaryOperator>{
@@ -50,7 +51,7 @@ class const IsCalculationSafeVisitor() implements ExpressionVisitor<bool> {
 
   @override
   bool visitListExpression(ListExpression node) =>
-      node.separator == .space &&
+      (node.separator == .space || node.separator == .slash) &&
       !node.hasBrackets &&
       node.contents.length > 1 &&
       node.contents.every((expression) => expression.accept(this));

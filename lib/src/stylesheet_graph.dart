@@ -3,6 +3,7 @@
 // https://opensource.org/licenses/MIT.
 
 import 'package:collection/collection.dart';
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 
 import 'ast/sass.dart';
@@ -25,7 +26,8 @@ typedef _UpstreamNodes = ({
 
 /// A graph of the import relationships between stylesheets, available via
 /// [nodes].
-class StylesheetGraph(
+@internal
+final class StylesheetGraph(
   /// The import cache used to load stylesheets.
   final ImportCache importCache,
 ) {
@@ -423,7 +425,8 @@ class StylesheetGraph(
 ///
 /// A [StylesheetNode] is immutable except for its downstream nodes. When the
 /// stylesheet itself changes, a new node should be generated.
-class StylesheetNode._(
+@internal
+final class StylesheetNode._(
   var Stylesheet _stylesheet,
 
   /// The importer that was used to load this stylesheet.

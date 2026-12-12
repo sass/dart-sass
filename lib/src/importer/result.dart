@@ -4,21 +4,19 @@
 
 import 'dart:convert';
 
-import 'package:meta/meta.dart';
-
 import '../importer.dart';
 import '../syntax.dart';
 
 /// The result of importing a Sass stylesheet, as returned by [Importer.load].
 ///
 /// {@category Importer}
-@sealed
-class ImporterResult(
+final class ImporterResult(
   /// The contents of the stylesheet.
   final String contents, {
   final Uri? _sourceMapUrl,
-  Syntax? syntax,
-  @Deprecated("Use the syntax parameter instead.") bool? indented,
+
+  /// The syntax to use to parse the stylesheet.
+  required final Syntax syntax,
 }) {
   /// An absolute, browser-accessible URL indicating the resolved location of
   /// the imported stylesheet.
@@ -29,17 +27,7 @@ class ImporterResult(
   Uri get sourceMapUrl =>
       _sourceMapUrl ?? Uri.dataFromString(contents, encoding: utf8);
 
-  /// The syntax to use to parse the stylesheet.
-  final Syntax syntax = syntax ?? (indented == true ? .sass : .scss);
-
-  @Deprecated("Use syntax instead.")
-  bool get isIndented => syntax == .sass;
-
   /// Creates a new [ImporterResult].
-  ///
-  /// The [syntax] parameter must be passed. It's not marked as required only
-  /// because old clients may still be passing the deprecated [indented]
-  /// parameter instead.
   this {
     if (_sourceMapUrl?.scheme == '') {
       throw ArgumentError.value(
@@ -47,10 +35,6 @@ class ImporterResult(
         'sourceMapUrl',
         'must be absolute',
       );
-    } else if (syntax == null && indented == null) {
-      throw ArgumentError("The syntax parameter must be passed.");
-    } else if (syntax != null && indented != null) {
-      throw ArgumentError("Only one of syntax and indented may be passed.");
     }
   }
 }

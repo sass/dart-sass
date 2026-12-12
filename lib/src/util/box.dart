@@ -2,11 +2,14 @@
 // MIT-style license that can be found in the LICENSE file or at
 // https://opensource.org/licenses/MIT.
 
+import 'package:meta/meta.dart';
+
 /// An unmodifiable reference to a value that may be mutated elsewhere.
 ///
 /// This uses reference equality based on the underlying [ModifiableBox], even
 /// when the underlying type uses value equality.
-class Box<T>._(final ModifiableBox<T> _inner) {
+@internal
+final class Box<T>._(final ModifiableBox<T> _inner) {
   T get value => _inner.value;
 
   @override
@@ -23,7 +26,8 @@ class Box<T>._(final ModifiableBox<T> _inner) {
 ///
 /// This always uses reference equality, even when the underlying type uses
 /// value equality.
-class ModifiableBox<T>(var T value) {
+@internal
+final class ModifiableBox<T>(var T value) {
   /// Returns an unmodifiable reference to this box.
   ///
   /// The underlying modifiable box may still be modified.

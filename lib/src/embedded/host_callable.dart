@@ -2,6 +2,8 @@
 // MIT-style license that can be found in the LICENSE file or at
 // https://opensource.org/licenses/MIT.
 
+import 'package:meta/meta.dart';
+
 import '../callable.dart';
 import '../exception.dart';
 import '../value/function.dart';
@@ -21,6 +23,7 @@ import 'utils.dart';
 /// the name defined in the [signature].
 ///
 /// Throws a [SassException] if [signature] is invalid.
+@internal
 Callable hostCallable(
   CompilationDispatcher dispatcher,
   OpaqueRegistry<SassFunction> functions,
@@ -45,16 +48,11 @@ Callable hostCallable(
 
     var response = dispatcher.sendFunctionCallRequest(request);
     try {
-      switch (response.whichResult()) {
-        case InboundMessage_FunctionCallResponse_Result.success:
-          return protofier.deprotofyResponse(response);
-
-        case InboundMessage_FunctionCallResponse_Result.error:
-          throw response.error;
-
-        case InboundMessage_FunctionCallResponse_Result.notSet:
-          throw mandatoryError('FunctionCallResponse.result');
-      }
+      return switch (response.whichResult()) {
+        .success => protofier.deprotofyResponse(response),
+        .error => throw response.error,
+        .notSet => throw mandatoryError('FunctionCallResponse.result'),
+      };
     } on ProtocolError catch (error, stackTrace) {
       dispatcher.sendError(handleError(error, stackTrace));
     }

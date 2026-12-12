@@ -14,10 +14,10 @@ import 'utils.dart';
 void main() {
   group("a function value", () {
     late SassFunction value;
-    setUp(() => value = parseValue("get-function('red')") as SassFunction);
+    setUp(() => value = parseValue("get-function('rgb')") as SassFunction);
 
     test("has a callable with the given name", () {
-      expect(value.callable.name, equals("red"));
+      expect(value.callable.name, equals("rgb"));
     });
 
     test("is a function", () {
@@ -25,7 +25,7 @@ void main() {
     });
 
     test("equals the same function", () {
-      expect(value, equalsWithHash(parseValue("get-function('red')")));
+      expect(value, equalsWithHash(parseValue("get-function('rgb')")));
     });
 
     test("isn't any other type", () {
@@ -40,12 +40,12 @@ void main() {
   });
 
   test("can return a new function", () {
-    var css = compileString(
+    var result = compileString(
       "a {b: call(foo(), 12)}",
       functions: [
-        Callable("foo", "", (_) {
+        Callable.function("foo", "", (_) {
           return SassFunction(
-            Callable(
+            Callable.function(
               "bar",
               r"$arg",
               (arguments) => SassNumber(arguments[0].assertNumber().value + 1),
@@ -55,6 +55,6 @@ void main() {
       ],
     );
 
-    expect(css, equalsIgnoringWhitespace("a { b: 13; }"));
+    expect(result.css, equalsIgnoringWhitespace("a { b: 13; }"));
   });
 }

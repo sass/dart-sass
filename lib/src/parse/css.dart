@@ -3,6 +3,7 @@
 // https://opensource.org/licenses/MIT.
 
 import 'package:charcode/charcode.dart';
+import 'package:meta/meta.dart';
 import 'package:string_scanner/string_scanner.dart';
 
 import '../ast/sass.dart';
@@ -33,10 +34,15 @@ final _disallowedFunctionNames =
       ..remove("round")
       ..remove("saturate");
 
-class CssParser(super.contents, {super.url, super.parseSelectors})
-    extends ScssParser {
+@internal
+final class CssParser extends ScssParser {
   @override
   bool get plainCss => true;
+
+  new(super.contents, {super.url, super.parseSelectors});
+
+  new internal(super.contents, {super.url, super.parseSelectors})
+    : super.internal();
 
   @override
   bool silentComment() {
@@ -74,7 +80,6 @@ class CssParser(super.contents, {super.url, super.parseSelectors})
       "import" => _cssImportRule(start),
       "function" => _cssFunctionRule(start, name),
       "media" => mediaRule(start),
-      "-moz-document" => mozDocumentRule(start, name),
       "supports" => supportsRule(start),
       _ => unknownAtRule(start, name),
     };

@@ -794,6 +794,8 @@ final class _SerializeVisitor({
       case SpanColorFormat format:
         _buffer.write(format.original);
         return;
+
+      case _: // do nothing
     }
 
     // Always emit generated transparent colors in rgba format. This works
@@ -1062,22 +1064,26 @@ final class _SerializeVisitor({
         (value.separator == .comma || value.separator == .slash);
     if (singleton && !value.hasBrackets) _buffer.writeCharCode($lparen);
 
-    _writeBetween<Value>(
-      _inspect
-          ? value.asList
-          : value.asList.where((element) => !element.isBlank),
-      _separatorString(value.separator),
-      _inspect
-          ? (element) {
-              var needsParens = _elementNeedsParens(value.separator, element);
-              if (needsParens) _buffer.writeCharCode($lparen);
-              element.accept(this);
-              if (needsParens) _buffer.writeCharCode($rparen);
-            }
-          : (element) {
-              element.accept(this);
-            },
-    );
+    if (!_isCompressed && value.separator == .slash) {
+      _writeUncompressedSlashListContents(value);
+    } else {
+      _writeBetween<Value>(
+        _inspect
+            ? value.asList
+            : value.asList.where((element) => !element.isBlank),
+        _separatorString(value.separator),
+        _inspect
+            ? (element) {
+                var needsParens = _elementNeedsParens(value.separator, element);
+                if (needsParens) _buffer.writeCharCode($lparen);
+                element.accept(this);
+                if (needsParens) _buffer.writeCharCode($rparen);
+              }
+            : (element) {
+                element.accept(this);
+              },
+      );
+    }
 
     if (singleton) {
       _buffer.write(value.separator.separator);
@@ -1085,6 +1091,48 @@ final class _SerializeVisitor({
     }
 
     if (value.hasBrackets) _buffer.writeCharCode($rbracket);
+  }
+
+  /// Writes the contents of a slash-separated list in uncompressed mode.
+  ///
+  /// This uses a different code-path because it's more complex and potentially
+  /// more expensive in order to produce elegant output for empty elements like
+  /// those allowed by the `border-image` shorthand syntax.
+  void _writeUncompressedSlashListContents(SassList value) {
+    var contents = _inspect
+        ? value.asList
+        : [
+            for (var element in value.asList)
+              if (!element.isBlank) element,
+          ];
+    var lastElementEmpty = false;
+    for (var i = 0; i < contents.length; i++) {
+      var element = contents[i];
+      if (i != 0) {
+        if (!lastElementEmpty) {
+          _buffer.writeCharCode($space);
+        }
+
+        _buffer.writeCharCode($slash);
+        if (element case SassString(text: ' ', hasQuotes: false)) {
+          lastElementEmpty = true;
+        } else {
+          _buffer.writeCharCode($space);
+          lastElementEmpty = false;
+        }
+      } else if (element case SassString(text: ' ', hasQuotes: false)) {
+        lastElementEmpty = true;
+      }
+
+      if (_inspect) {
+        var needsParens = _elementNeedsParens(value.separator, element);
+        if (needsParens) _buffer.writeCharCode($lparen);
+        element.accept(this);
+        if (needsParens) _buffer.writeCharCode($rparen);
+      } else {
+        element.accept(this);
+      }
+    }
   }
 
   /// Returns the string to use to separate list items for lists with the given [separator].
@@ -1141,13 +1189,6 @@ final class _SerializeVisitor({
 
   @override
   void visitNumber(SassNumber value) {
-    if (value.asSlash case (var before, var after)) {
-      visitNumber(before);
-      _buffer.writeCharCode($slash);
-      visitNumber(after);
-      return;
-    }
-
     if (!value.value.isFinite) {
       visitCalculation(SassCalculation.unsimplified('calc', [value]));
       return;
@@ -1629,9 +1670,11 @@ final class _SerializeVisitor({
 
   @override
   void visitComplexSelector(ComplexSelector complex) {
-    _writeCombinators(complex.leadingCombinators);
+    if (complex.leadingCombinator case var combinator?) {
+      _buffer.write(combinator);
+    }
     if (complex case ComplexSelector(
-      leadingCombinators: [_, ...],
+      leadingCombinator: var _?,
       components: [_, ...],
     )) {
       _writeOptionalSpace();
@@ -1640,19 +1683,18 @@ final class _SerializeVisitor({
     for (var i = 0; i < complex.components.length; i++) {
       var component = complex.components[i];
       visitCompoundSelector(component.selector);
-      if (component.combinators.isNotEmpty) _writeOptionalSpace();
-      _writeCombinators(component.combinators);
+
+      if (component.combinator case var combinator?) {
+        _writeOptionalSpace();
+        _buffer.write(combinator);
+      }
+
       if (i != complex.components.length - 1 &&
-          (!_isCompressed || component.combinators.isEmpty)) {
+          (!_isCompressed || component.combinator == null)) {
         _buffer.writeCharCode($space);
       }
     }
   }
-
-  /// Writes [combinators] to [_buffer], with spaces in between in expanded
-  /// mode.
-  void _writeCombinators(List<CssValue<Combinator>> combinators) =>
-      _writeBetween(combinators, _isCompressed ? '' : ' ', _buffer.write);
 
   @override
   void visitCompoundSelector(CompoundSelector compound) {

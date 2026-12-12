@@ -5,6 +5,7 @@
 import 'package:charcode/charcode.dart';
 import 'package:collection/collection.dart';
 import 'package:meta/meta.dart';
+import 'package:source_span/source_span.dart';
 
 import '../../utils.dart';
 import '../../util/nullable.dart';
@@ -113,6 +114,13 @@ final class PseudoSelector(
     }
   }();
 
+  /// A shorthand for creating an `:is()` selector.
+  ///
+  /// @nodoc
+  @internal
+  factory isSelector(Iterable<ComplexSelector> components, FileSpan span) =>
+      PseudoSelector('is', span, selector: SelectorList(components, span));
+
   /// Returns whether [name] is the name of a pseudo-element that can be written
   /// with pseudo-class syntax (`:before`, `:after`, `:first-line`, or
   /// `:first-letter`)
@@ -138,13 +146,27 @@ final class PseudoSelector(
 
   /// Returns a new [PseudoSelector] based on this, but with the selector
   /// replaced with [selector].
-  PseudoSelector withSelector(SelectorList selector) => PseudoSelector(
-    name,
-    span,
-    element: isElement,
-    argument: argument,
-    selector: selector,
-  );
+  ///
+  /// Returns `null` if this wouldn't produce a valid selector.
+  PseudoSelector? withSelector(SelectorList selector) {
+    // :has() allows selectors with leading combinators
+    var has = equalsIgnoreCase(name, "has");
+    if (has ? !selector.isRelative : !selector.isStandAlone) {
+      var validComplex = [
+        for (var complex in selector.components)
+          if (has ? complex.isRelative : complex.isStandAlone) complex,
+      ];
+      if (validComplex.isEmpty) return null;
+      selector = SelectorList(validComplex, selector.span);
+    }
+    return PseudoSelector(
+      name,
+      span,
+      element: isElement,
+      argument: argument,
+      selector: selector,
+    );
+  }
 
   /// @nodoc
   @override

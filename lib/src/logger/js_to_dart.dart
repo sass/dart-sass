@@ -2,6 +2,7 @@
 // MIT-style license that can be found in the LICENSE file or at
 // https://opensource.org/licenses/MIT.
 
+import 'package:meta/meta.dart';
 import 'package:node_interop/js.dart';
 import 'package:source_span/source_span.dart';
 import 'package:stack_trace/stack_trace.dart';
@@ -13,6 +14,7 @@ import '../js/deprecations.dart' show deprecations;
 import '../js/logger.dart';
 
 /// A wrapper around a [JSLogger] that exposes it as a Dart [Logger].
+@internal
 final class JSToDartLogger(
   /// The wrapped logger object.
   final JSLogger? _node,
@@ -20,7 +22,7 @@ final class JSToDartLogger(
   /// The fallback logger to use if the [JSLogger] doesn't define a method.
   final Logger _fallback, {
   bool? ascii,
-}) extends LoggerWithDeprecationType {
+}) implements Logger {
   /// Whether to use only ASCII characters when highlighting sections of source
   /// code.
   ///
@@ -28,7 +30,7 @@ final class JSToDartLogger(
   final bool _ascii = ascii ?? glyph.ascii;
 
   @override
-  void internalWarn(
+  void warn(
     String message, {
     FileSpan? span,
     Trace? trace,
@@ -46,22 +48,12 @@ final class JSToDartLogger(
       );
     } else {
       _withAscii(() {
-        switch (_fallback) {
-          case LoggerWithDeprecationType():
-            _fallback.internalWarn(
-              message,
-              span: span,
-              trace: trace,
-              deprecation: deprecation,
-            );
-          case _:
-            _fallback.warn(
-              message,
-              span: span,
-              trace: trace,
-              deprecation: deprecation != null,
-            );
-        }
+        _fallback.warn(
+          message,
+          span: span,
+          trace: trace,
+          deprecation: deprecation,
+        );
       });
     }
   }
