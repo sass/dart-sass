@@ -75,7 +75,7 @@ final moduleFunctions = UnmodifiableListView([
   ..._shared,
   _function("calc-name", r"$calc", (arguments) {
     var calculation = arguments[0].assertCalculation("calc");
-    return SassString(calculation.name);
+    return SassString(calculation.name, quotes: false);
   }),
   _function("calc-args", r"$calc", (arguments) {
     var calculation = arguments[0].assertCalculation("calc");

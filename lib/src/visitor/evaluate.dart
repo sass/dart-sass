@@ -5,7 +5,7 @@
 // DO NOT EDIT. This file was generated from async_evaluate.dart.
 // See tool/grind/synchronize.dart for details.
 //
-// Checksum: a2e8221cbf5facd5ed224f3686fce9d8a0b1bd9d
+// Checksum: 105c5ba97e21915e5b815453d424a1d27db25b31
 //
 // ignore_for_file: unused_import
 
@@ -457,7 +457,7 @@ final class _EvaluateVisitor({
         r"$module",
         (arguments) => SassMap({
           for (var (name, value) in _getModule(arguments[0]).variables.pairs)
-            SassString(name.toCssIdentifier()): value,
+            SassString(name.toCssIdentifier(), quotes: false): value,
         }),
         url: "sass:meta",
       ),
@@ -467,10 +467,8 @@ final class _EvaluateVisitor({
         r"$module",
         (arguments) => SassMap({
           for (var (name, value) in _getModule(arguments[0]).functions.pairs)
-            SassString(name.toCssIdentifier()): SassFunction.withCompileContext(
-              value,
-              _compileContext,
-            ),
+            SassString(name.toCssIdentifier(), quotes: false):
+                SassFunction.withCompileContext(value, _compileContext),
         }),
         url: "sass:meta",
       ),
@@ -480,10 +478,8 @@ final class _EvaluateVisitor({
         r"$module",
         (arguments) => SassMap({
           for (var (name, value) in _getModule(arguments[0]).mixins.pairs)
-            SassString(name.toCssIdentifier()): SassMixin.withCompileContext(
-              value,
-              _compileContext,
-            ),
+            SassString(name.toCssIdentifier(), quotes: false):
+                SassMixin.withCompileContext(value, _compileContext),
         }),
         url: "sass:meta",
       ),
