@@ -1399,8 +1399,6 @@ describe('a list expression', () => {
 
     beforeEach(() => {
       original = utils.parseExpression('foo bar');
-      // TODO: remove this once raws are properly parsed.
-      original.raws.afterOpen = '  ';
     });
 
     describe('with no overrides', () => {
@@ -1419,7 +1417,16 @@ describe('a list expression', () => {
 
         it('brackets', () => expect(clone.brackets).toBe(false));
 
-        it('raws', () => expect(clone.raws).toEqual({afterOpen: '  '}));
+        it('raws', () =>
+          expect(clone.raws).toEqual({
+            afterOpen: undefined,
+            beforeClose: undefined,
+            expressions: [
+              {after: ' ', before: undefined},
+              {after: '', before: undefined},
+            ],
+            trailingComma: undefined,
+          }));
 
         it('source', () => expect(clone.source).toBe(original.source));
       });
@@ -1475,7 +1482,53 @@ describe('a list expression', () => {
           ).toBe('/**/'));
 
         it('undefined', () =>
-          expect(original.clone({raws: undefined}).raws.afterOpen).toBe('  '));
+          expect(original.clone({raws: undefined}).raws).toEqual({
+            afterOpen: undefined,
+            beforeClose: undefined,
+            expressions: [
+              {after: ' ', before: undefined},
+              {after: '', before: undefined},
+            ],
+            trailingComma: undefined,
+          }));
+      });
+    });
+  });
+
+  describe('raws', () => {
+    describe('bracketed', () => {
+      describe('empty', () => {
+        utils.testExpressionRaws('without whitespace', '[]');
+        utils.testExpressionRaws('with whitespace', '[ ]');
+      });
+
+      describe('with one element', () => {
+        describe('without a trailing comma', () => {
+          utils.testExpressionRaws('without whitespace', '[a]');
+          utils.testExpressionRaws('with whitespace', '[ a  ]');
+        });
+
+        describe('with a trailing comma', () => {
+          utils.testExpressionRaws('without whitespace', '[ a/**/,  ]');
+          utils.testExpressionRaws('with whitespace', '[a,]');
+        });
+      });
+
+      describe('with two elements', () => {
+        utils.testExpressionRaws('space-separated', '[ a/**/b  ]');
+        utils.testExpressionRaws('slash-separated', '[ a /*1*/ / /*2*/ b  ]');
+
+        describe('comma-separated', () => {
+          utils.testExpressionRaws(
+            'without a trailing comma',
+            '[ a /*1*/ , /*2*/ b  ]',
+          );
+
+          utils.testExpressionRaws(
+            'with a trailing comma',
+            '[ a /*1*/ , /*2*/ b /*3*/ ,  ]',
+          );
+        });
       });
     });
   });
