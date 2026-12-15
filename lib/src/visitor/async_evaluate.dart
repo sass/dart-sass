@@ -450,7 +450,7 @@ final class _EvaluateVisitor({
         r"$module",
         (arguments) => SassMap({
           for (var (name, value) in _getModule(arguments[0]).variables.pairs)
-            SassString(name.toCssIdentifier()): value,
+            SassString(name.toCssIdentifier(), quotes: false): value,
         }),
         url: "sass:meta",
       ),
@@ -460,10 +460,8 @@ final class _EvaluateVisitor({
         r"$module",
         (arguments) => SassMap({
           for (var (name, value) in _getModule(arguments[0]).functions.pairs)
-            SassString(name.toCssIdentifier()): SassFunction.withCompileContext(
-              value,
-              _compileContext,
-            ),
+            SassString(name.toCssIdentifier(), quotes: false):
+                SassFunction.withCompileContext(value, _compileContext),
         }),
         url: "sass:meta",
       ),
@@ -473,10 +471,8 @@ final class _EvaluateVisitor({
         r"$module",
         (arguments) => SassMap({
           for (var (name, value) in _getModule(arguments[0]).mixins.pairs)
-            SassString(name.toCssIdentifier()): SassMixin.withCompileContext(
-              value,
-              _compileContext,
-            ),
+            SassString(name.toCssIdentifier(), quotes: false):
+                SassMixin.withCompileContext(value, _compileContext),
         }),
         url: "sass:meta",
       ),
