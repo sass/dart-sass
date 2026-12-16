@@ -1,3 +1,7 @@
+## 19.0.1
+
+* No user-visible changes.
+
 ## 19.0.0
 
 * Add a `ReplaceSelectorVisitor` class.
