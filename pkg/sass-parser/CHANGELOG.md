@@ -1,4 +1,4 @@
-## 0.6.0-dev
+## 0.6.0
 
 * `/` is now parsed as slash-separated lists rather than division in SassScript.
 
