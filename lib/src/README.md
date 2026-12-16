@@ -197,8 +197,8 @@ same Dart values we use internally while still having them expose a JS API that
 feels native to that language. For the embedded host, we convert them to and
 from a protocol buffer representation in [`embedded/protofier.dart`].
 
-[`js/value`]: js/value/README.md
-[`embedded/value.dart`]: embedded/value.dart
+[`js/value`]: js/README.md#value-types
+[`embedded/protofier.dart`]: embedded/protofier.dart
 
 ### Loggers
 
