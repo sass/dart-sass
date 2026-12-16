@@ -3661,7 +3661,7 @@ final class _EvaluateVisitor({
     }
   }
 
-  /// If [remainder] is a (sequence of) additive binary operation(s), injects
+  /// If [sum] is a (sequence of) additive binary operation(s), injects
   /// [newHead] as the first operand in the sequence, separated by [op].
   ///
   /// Otherwise, returns `newHead op remainder`.

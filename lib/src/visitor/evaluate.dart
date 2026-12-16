@@ -5,7 +5,7 @@
 // DO NOT EDIT. This file was generated from async_evaluate.dart.
 // See tool/grind/synchronize.dart for details.
 //
-// Checksum: bda63fd744c83d3dfd79d2dc01a8db1f7623753c
+// Checksum: b383b5f2955b92f58abd905e5b039d4c9bd6bcfe
 //
 // ignore_for_file: unused_import
 
@@ -3626,7 +3626,7 @@ final class _EvaluateVisitor({
     }
   }
 
-  /// If [remainder] is a (sequence of) additive binary operation(s), injects
+  /// If [sum] is a (sequence of) additive binary operation(s), injects
   /// [newHead] as the first operand in the sequence, separated by [op].
   ///
   /// Otherwise, returns `newHead op remainder`.
