@@ -20,7 +20,7 @@ extension MapExtensions<K, V> on Map<K, V> {
 
   // TODO(nweiz): Remove this once dart-lang/collection#289 is released.
   /// Like [Map.entries], but returns each entry as a record.
-  Iterable<(K, V)> get pairs => entries.map((e) => (e.key, e.value));
+  Iterable<(K, V)> get entryPairs => entries.map((e) => (e.key, e.value));
 
   /// Returns an option that contains the value at [key] if one exists and null
   /// otherwise.

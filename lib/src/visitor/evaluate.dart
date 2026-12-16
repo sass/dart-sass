@@ -5,7 +5,7 @@
 // DO NOT EDIT. This file was generated from async_evaluate.dart.
 // See tool/grind/synchronize.dart for details.
 //
-// Checksum: 105c5ba97e21915e5b815453d424a1d27db25b31
+// Checksum: de5340db50cc8efb51ef84936517cdbab373953e
 //
 // ignore_for_file: unused_import
 
@@ -456,7 +456,9 @@ final class _EvaluateVisitor({
         "module-variables",
         r"$module",
         (arguments) => SassMap({
-          for (var (name, value) in _getModule(arguments[0]).variables.pairs)
+          for (var (name, value) in _getModule(
+            arguments[0],
+          ).variables.entryPairs)
             SassString(name.toCssIdentifier(), quotes: false): value,
         }),
         url: "sass:meta",
@@ -466,7 +468,9 @@ final class _EvaluateVisitor({
         "module-functions",
         r"$module",
         (arguments) => SassMap({
-          for (var (name, value) in _getModule(arguments[0]).functions.pairs)
+          for (var (name, value) in _getModule(
+            arguments[0],
+          ).functions.entryPairs)
             SassString(name.toCssIdentifier(), quotes: false):
                 SassFunction.withCompileContext(value, _compileContext),
         }),
@@ -477,7 +481,7 @@ final class _EvaluateVisitor({
         "module-mixins",
         r"$module",
         (arguments) => SassMap({
-          for (var (name, value) in _getModule(arguments[0]).mixins.pairs)
+          for (var (name, value) in _getModule(arguments[0]).mixins.entryPairs)
             SassString(name.toCssIdentifier(), quotes: false):
                 SassMixin.withCompileContext(value, _compileContext),
         }),
@@ -588,7 +592,7 @@ final class _EvaluateVisitor({
               ? null
               : ValueExpression(
                   SassMap({
-                    for (var (name, value) in args.keywords.pairs)
+                    for (var (name, value) in args.keywords.entryPairs)
                       SassString(name, quotes: false): value,
                   }),
                   callableNode.span,
@@ -1334,7 +1338,7 @@ final class _EvaluateVisitor({
 
     // Make sure all global variables declared in a module always appear in the
     // module's definition, even if their assignments aren't reached.
-    for (var (name, span) in node.globalVariables.pairs) {
+    for (var (name, span) in node.globalVariables.entryPairs) {
       visitVariableDeclaration(
         VariableDeclaration(name, NullExpression(span), span, guarded: true),
       );
@@ -1961,7 +1965,7 @@ final class _EvaluateVisitor({
     if (configuration is! ExplicitConfiguration) return;
     if (configuration.isEmpty) return;
 
-    var (name, value) = configuration.values.pairs.first;
+    var (name, value) = configuration.values.entryPairs.first;
     throw _exception(
       nameInError
           ? "\$$name was not declared with !default in the @used "
@@ -3991,7 +3995,7 @@ final class _EvaluateVisitor({
     // towards a better behavior.
     var named = <String, Value>{};
     var namedNodes = <String, AstNode>{};
-    for (var (name, value) in arguments.named.pairs) {
+    for (var (name, value) in arguments.named.entryPairs) {
       name = name.toCssIdentifier();
       var nodeForSpan = _expressionNode(value);
       named[name] = value.accept(this);

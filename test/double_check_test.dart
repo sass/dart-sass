@@ -25,7 +25,7 @@ void main() {
     "up-to-date generated",
     () {
       group("synchronized file:", () {
-        for (var (sourcePath, targetPath) in synchronize.sources.pairs) {
+        for (var (sourcePath, targetPath) in synchronize.sources.entryPairs) {
           test(
             targetPath,
             () => _assertChecksumMatches(sourcePath, targetPath),

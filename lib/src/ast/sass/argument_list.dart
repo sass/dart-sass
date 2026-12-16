@@ -67,7 +67,7 @@ final class ArgumentList implements SassNode {
   String toString() {
     var components = [
       for (var argument in positional) _parenthesizeArgument(argument),
-      for (var (name, value) in named.pairs)
+      for (var (name, value) in named.entryPairs)
         "\$${name.toCssIdentifier()}: ${_parenthesizeArgument(value)}",
       if (rest case var rest?) "${_parenthesizeArgument(rest)}...",
       if (keywordRest case var keywordRest?)

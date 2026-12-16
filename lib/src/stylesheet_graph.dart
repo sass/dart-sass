@@ -323,7 +323,7 @@ final class StylesheetGraph(
   }) {
     var map = forImport ? node.upstreamImports : node.upstream;
     var newMap = <Uri, StylesheetNode?>{};
-    for (var (url, upstream) in map.pairs) {
+    for (var (url, upstream) in map.entryPairs) {
       if (!importer.couldCanonicalize(url, canonicalUrl)) continue;
 
       // If the import produces a different canonicalized URL than it did

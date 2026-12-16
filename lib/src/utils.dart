@@ -451,13 +451,13 @@ Future<V> putIfAbsentAsync<K, V>(
 /// Returns a deep copy of a map that contains maps.
 @internal
 Map<K1, Map<K2, V>> copyMapOfMap<K1, K2, V>(Map<K1, Map<K2, V>> map) => {
-  for (var (key, child) in map.pairs) key: Map.of(child),
+  for (var (key, child) in map.entryPairs) key: Map.of(child),
 };
 
 /// Returns a deep copy of a map that contains lists.
 @internal
 Map<K, List<E>> copyMapOfList<K, E>(Map<K, List<E>> map) => {
-  for (var (key, list) in map.pairs) key: list.toList(),
+  for (var (key, list) in map.entryPairs) key: list.toList(),
 };
 
 /// Consumes an escape sequence from [scanner] and returns the character it

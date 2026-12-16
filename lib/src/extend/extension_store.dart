@@ -189,7 +189,7 @@ interface class ExtensionStore {
   Iterable<Extension> extensionsWhereTarget(
     bool Function(SimpleSelector target) callback,
   ) sync* {
-    for (var (simple, sources) in _extensions.pairs) {
+    for (var (simple, sources) in _extensions.entryPairs) {
       if (!callback(simple)) continue;
       for (var extension in sources.values) {
         if (extension is MergedExtension) {
@@ -498,7 +498,7 @@ interface class ExtensionStore {
     for (var extensionStore in extensionStores) {
       if (extensionStore.isEmpty) continue;
       _sourceSpecificity.addAll(extensionStore._sourceSpecificity);
-      for (var (target, newSources) in extensionStore._extensions.pairs) {
+      for (var (target, newSources) in extensionStore._extensions.entryPairs) {
         // Private selectors can't be extended across module boundaries.
         if (target case PlaceholderSelector(isPrivate: true)) continue;
 
@@ -516,7 +516,7 @@ interface class ExtensionStore {
 
         // Add [newSources] to [_extensions].
         if (_extensions[target] case var existingSources?) {
-          for (var (extender, extension) in newSources.pairs) {
+          for (var (extender, extension) in newSources.entryPairs) {
             extension = existingSources.putOrMerge(
               extender,
               extension,

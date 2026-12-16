@@ -105,7 +105,7 @@ final class Configuration {
   @override
   String toString() =>
       "("
-      "${[for (var (name, value) in values.pairs) "\$$name: $value"].join(",")}"
+      "${[for (var (name, value) in values.entryPairs) "\$$name: $value"].join(",")}"
       ")";
 }
 

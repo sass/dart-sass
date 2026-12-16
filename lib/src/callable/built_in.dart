@@ -91,7 +91,7 @@ final class BuiltInCallable implements Callable, AsyncBuiltInCallable {
     Map<String, Callback> overloads, {
     Object? url,
   }) : _overloads = [
-         for (var (args, callback) in overloads.pairs)
+         for (var (args, callback) in overloads.entryPairs)
            (
              ParameterList.parse('@function $name($args) {', url: url),
              callback,
