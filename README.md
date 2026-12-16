@@ -109,12 +109,20 @@ library:
 ```js
 const sass = require('sass');
 
-const result = sass.compile(scssFilename);
+const result = sass.compile('style.scss');
+console.log(result.css);
+```
 
-// OR
+If you need an asynchronous importer or custom function, use
+`compileAsync()` instead. For the `sass` package, this is substantially slower
+than `compile()`.
 
-// Note that `compileAsync()` is substantially slower than `compile()`.
-const result = await sass.compileAsync(scssFilename);
+```js
+const sass = require('sass');
+
+sass.compileAsync('style.scss').then(result => {
+  console.log(result.css);
+});
 ```
 
 See [the Sass website][js api] for full API documentation.
