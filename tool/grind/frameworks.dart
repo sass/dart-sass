@@ -9,15 +9,8 @@ import 'package:http/http.dart' as http;
 
 import 'utils.dart';
 
-@Task('Download Bootstrap 5.x for testing purposes.')
-Future<void> fetchBootstrap5() => _getLatestRelease('twbs/bootstrap');
-
-@Task('Download Bootstrap 4.x for testing purposes.')
-Future<void> fetchBootstrap4() =>
-    _getLatestRelease('twbs/bootstrap', pattern: RegExp(r'^v4\.'));
-
-@Task('Download Bourbon for testing purposes.')
-Future<void> fetchBourbon() => _getLatestRelease('thoughtbot/bourbon');
+@Task('Download Bootstrap for testing purposes.')
+Future<void> fetchBootstrap() => _getLatestRelease('twbs/bootstrap');
 
 @Task('Download Foundation 6.x for testing purposes.')
 Future<void> fetchFoundation6() =>
