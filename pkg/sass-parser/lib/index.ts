@@ -82,11 +82,11 @@ export {
   NewNodeForIfExpression,
 } from './src/expression/if';
 export {
-  IfEntry,
-  IfEntryObjectProps,
-  IfEntryProps,
-  IfEntryRaws,
-} from './src/expression/if-entry';
+  IfExpressionClause,
+  IfExpressionClauseObjectProps,
+  IfExpressionClauseProps,
+  IfExpressionClauseRaws,
+} from './src/expression/if-clause';
 export {
   AnyIfConditionExpression,
   IfConditionExpressionType,

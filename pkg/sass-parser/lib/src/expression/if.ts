@@ -5,14 +5,13 @@
 import * as postcss from 'postcss';
 
 import {Container} from '../container';
+import {LazyRaws} from '../lazy-raws';
 import {LazySource} from '../lazy-source';
 import {Node, NodeProps} from '../node';
 import type * as sassInternal from '../sass-internal';
 import * as utils from '../utils';
 import {Expression} from '.';
-import {convertExpression} from './convert';
-import {convertIfConditionExpression} from './if-condition-expression/convert';
-import {IfEntry, IfEntryProps} from './if-entry';
+import {IfExpressionClause, IfExpressionClauseProps} from './if-clause';
 
 /**
  * The initializer properties for {@link IfExpression}.
@@ -21,7 +20,7 @@ import {IfEntry, IfEntryProps} from './if-entry';
  */
 export interface IfExpressionProps extends NodeProps {
   raws?: IfExpressionRaws;
-  nodes: Array<IfEntry | IfEntryProps>;
+  nodes: Array<IfExpressionClause | IfExpressionClauseProps>;
 }
 
 // TODO: Parse strings.
@@ -31,10 +30,10 @@ export interface IfExpressionProps extends NodeProps {
  * @category Expression
  */
 export type NewNodeForIfExpression =
-  | IfEntry
-  | IfEntryProps
-  | ReadonlyArray<IfEntry>
-  | ReadonlyArray<IfEntryProps>
+  | IfExpressionClause
+  | IfExpressionClauseProps
+  | ReadonlyArray<IfExpressionClause>
+  | ReadonlyArray<IfExpressionClauseProps>
   | undefined;
 
 /**
@@ -43,11 +42,6 @@ export type NewNodeForIfExpression =
  * @category Expression
  */
 export interface IfExpressionRaws {
-  /**
-   * The whitespace between the opening parenthesis and the first expression.
-   */
-  afterOpen?: string;
-
   /**
    * The whitespace between the last semicolon and the closing bracket.
    *
@@ -82,20 +76,20 @@ export interface IfExpressionRaws {
  */
 export class IfExpression
   extends Expression
-  implements Container<IfEntry, NewNodeForIfExpression>
+  implements Container<IfExpressionClause, NewNodeForIfExpression>
 {
   readonly sassType = 'if-expr' as const;
   declare raws: IfExpressionRaws;
 
-  get nodes(): ReadonlyArray<IfEntry> {
+  get nodes(): ReadonlyArray<IfExpressionClause> {
     return this._nodes!;
   }
   /** @hidden */
-  set nodes(nodes: Array<IfEntry>) {
+  set nodes(nodes: Array<IfExpressionClause>) {
     // This *should* only ever be called by the superclass constructor.
     this._nodes = nodes;
   }
-  declare private _nodes?: Array<IfEntry>;
+  declare private _nodes?: Array<IfExpressionClause>;
 
   /**
    * Iterators that are currently active within this expression. Their indices
@@ -104,19 +98,22 @@ export class IfExpression
    */
   readonly #iterators: Array<{index: number}> = [];
 
-  constructor(defaults: IfExpressionProps | Array<IfEntry | IfEntryProps>);
+  constructor(
+    defaults:
+      IfExpressionProps | Array<IfExpressionClause | IfExpressionClauseProps>,
+  );
   /** @hidden */
   constructor(_: undefined, inner: sassInternal.IfExpression);
   constructor(defaults?: object, inner?: sassInternal.IfExpression) {
     super(defaults);
     if (inner) {
       this.source = new LazySource(inner);
+      this.raws = new LazyIfExpressionRaws(inner);
       this.nodes = [];
-      for (const branch of inner.branches) {
-        this.append([
-          branch._0 ? convertIfConditionExpression(branch._0) : 'else',
-          convertExpression(branch._1),
-        ]);
+      let previous: sassInternal.IfExpressionClause | undefined;
+      for (const clause of inner.clauses) {
+        this.append(new IfExpressionClause(undefined, clause, inner, previous));
+        previous = clause;
       }
     }
   }
@@ -139,7 +136,7 @@ export class IfExpression
   }
 
   each(
-    callback: (node: IfEntry, index: number) => false | void,
+    callback: (node: IfExpressionClause, index: number) => false | void,
   ): false | undefined {
     const iterator = {index: 0};
     this.#iterators.push(iterator);
@@ -158,20 +155,20 @@ export class IfExpression
 
   every(
     condition: (
-      node: IfEntry,
+      node: IfExpressionClause,
       index: number,
-      nodes: ReadonlyArray<IfEntry>,
+      nodes: ReadonlyArray<IfExpressionClause>,
     ) => boolean,
   ): boolean {
     return this.nodes.every(condition);
   }
 
-  index(child: IfEntry | number): number {
+  index(child: IfExpressionClause | number): number {
     return typeof child === 'number' ? child : this.nodes.indexOf(child);
   }
 
   insertAfter(
-    oldNode: IfEntry | number,
+    oldNode: IfExpressionClause | number,
     newNode: NewNodeForIfExpression,
   ): this {
     // TODO - postcss/postcss#1957: Mark this as dirty
@@ -187,7 +184,7 @@ export class IfExpression
   }
 
   insertBefore(
-    oldNode: IfEntry | number,
+    oldNode: IfExpressionClause | number,
     newNode: NewNodeForIfExpression,
   ): this {
     // TODO - postcss/postcss#1957: Mark this as dirty
@@ -214,7 +211,7 @@ export class IfExpression
     return this;
   }
 
-  push(child: IfEntry): this {
+  push(child: IfExpressionClause): this {
     return this.append(child);
   }
 
@@ -227,7 +224,7 @@ export class IfExpression
     return this;
   }
 
-  removeChild(child: IfEntry | number): this {
+  removeChild(child: IfExpressionClause | number): this {
     // TODO - postcss/postcss#1957: Mark this as dirty
     const index = this.index(child);
     const node = this._nodes![index];
@@ -243,25 +240,25 @@ export class IfExpression
 
   some(
     condition: (
-      node: IfEntry,
+      node: IfExpressionClause,
       index: number,
-      nodes: ReadonlyArray<IfEntry>,
+      nodes: ReadonlyArray<IfExpressionClause>,
     ) => boolean,
   ): boolean {
     return this.nodes.some(condition);
   }
 
-  get first(): IfEntry | undefined {
+  get first(): IfExpressionClause | undefined {
     return this.nodes[0];
   }
 
-  get last(): IfEntry | undefined {
+  get last(): IfExpressionClause | undefined {
     return this.nodes[this.nodes.length - 1];
   }
 
   /** @hidden */
   toString(): string {
-    let result = 'if(' + (this.raws?.afterOpen ?? '');
+    let result = 'if(';
 
     for (let i = 0; i < this.nodes.length; i++) {
       const entry = this.nodes[i];
@@ -280,45 +277,49 @@ export class IfExpression
   /**
    * Normalizes a single argument declaration or list of arguments.
    */
-  private _normalize(nodes: NewNodeForIfExpression): Array<IfEntry> {
+  private _normalize(nodes: NewNodeForIfExpression): Array<IfExpressionClause> {
     if (nodes === undefined) return [];
-    const normalized: Array<IfEntry> = [];
+    const normalized: Array<IfExpressionClause> = [];
     // We need a lot of weird casts here because TypeScript gets confused by the
     // way these types overlap.
-    const nodesArray: Array<IfEntry | IfEntryProps> = Array.isArray(nodes)
-      ? // nodes is now
-        // | [Expression | ExpressionProps, Expression | ExpressionProps]
-        // | ReadonlyArray<IfEntry>
-        // | ReadonlyArray<IfEntryProps>
-        // ReadonlyArray<IfEntry>
-        isIfEntry(nodes[0]) ||
-        // ReadonlyArray<IfEntryProps> when the first entry is
-        // [Expression | ExpressionProps, Expression | ExpressionProps].
-        Array.isArray(nodes[0]) ||
-        // ReadonlyArray<IfEntryProps> when the first entry is
-        // IfEntryObjectProps.
-        (typeof nodes[0] === 'object' &&
-          'condition' in nodes[0] &&
-          'value' in nodes[0])
-        ? (nodes as unknown as Array<IfEntry | IfEntryProps>)
-        : // If it's not one of the above patterns, it must be a raw IfEntryProps
-          // of the form [Expression | ExpressionProps, Expression |
-          // ExpressionProps].
-          [nodes]
-      : [nodes as IfEntryProps];
+    const nodesArray: Array<IfExpressionClause | IfExpressionClauseProps> =
+      Array.isArray(nodes)
+        ? // nodes is now
+          // | [Expression | ExpressionProps, Expression | ExpressionProps]
+          // | ReadonlyArray<IfExpressionClause>
+          // | ReadonlyArray<IfExpressionClauseProps>
+          // ReadonlyArray<IfExpressionClause>
+          isIfExpressionClause(nodes[0]) ||
+          // ReadonlyArray<IfExpressionClauseProps> when the first entry is
+          // [Expression | ExpressionProps, Expression | ExpressionProps].
+          Array.isArray(nodes[0]) ||
+          // ReadonlyArray<IfExpressionClauseProps> when the first entry is
+          // IfExpressionClauseObjectProps.
+          (typeof nodes[0] === 'object' &&
+            'condition' in nodes[0] &&
+            'value' in nodes[0])
+          ? (nodes as unknown as Array<
+              IfExpressionClause | IfExpressionClauseProps
+            >)
+          : // If it's not one of the above patterns, it must be a raw IfExpressionClauseProps
+            // of the form [Expression | ExpressionProps, Expression |
+            // ExpressionProps].
+            [nodes]
+        : [nodes as IfExpressionClauseProps];
     for (const node of nodesArray) {
       if (node === undefined) {
         continue;
       } else if ('sassType' in node) {
-        if (!isIfEntry(node)) {
+        if (!isIfExpressionClause(node)) {
           throw new Error(
-            `Unexpected "${(node as unknown as Node).sassType}", expected "if-entry".`,
+            `Unexpected "${(node as unknown as Node).sassType}", expected ` +
+              '"if-expression-clause".',
           );
         }
         node.parent = this;
         normalized.push(node);
       } else {
-        const entry = new IfEntry(node);
+        const entry = new IfExpressionClause(node);
         entry.parent = this;
         normalized.push(entry);
       }
@@ -329,8 +330,8 @@ export class IfExpression
   /** Like {@link _normalize}, but also flattens a list of nodes. */
   private _normalizeList(
     nodes: ReadonlyArray<NewNodeForIfExpression>,
-  ): Array<IfEntry> {
-    const result: Array<IfEntry> = [];
+  ): Array<IfExpressionClause> {
+    const result: Array<IfExpressionClause> = [];
     for (const node of nodes) {
       result.push(...this._normalize(node));
     }
@@ -338,16 +339,48 @@ export class IfExpression
   }
 
   /** @hidden */
-  get nonStatementChildren(): ReadonlyArray<IfEntry> {
+  get nonStatementChildren(): ReadonlyArray<IfExpressionClause> {
     return this.nodes;
   }
 }
 
-function isIfEntry(value: unknown): value is IfEntry {
+function isIfExpressionClause(value: unknown): value is IfExpressionClause {
   return (
     !!value &&
     typeof value === 'object' &&
     'sassType' in value &&
-    value.sassType === 'if-entry'
+    value.sassType === 'if-expression-clause'
   );
+}
+
+class LazyIfExpressionRaws
+  extends LazyRaws<sassInternal.IfExpression>
+  implements IfExpressionRaws
+{
+  declare beforeClose?: string;
+  declare trailingSemi?: boolean;
+
+  constructor(inner: sassInternal.IfExpression) {
+    super(inner, ['beforeClose', 'trailingSemi']);
+  }
+
+  protected _computeRaws(): void {
+    // if( a: b ; )    if( a: b )
+    //   ^^^^^^^^^^      ^^^^^^^^
+    const parens = this._node.span.withoutInitialIdentifier();
+    // if( a: b ; )    if( a: b )
+    //    ^^^^^^^^        ^^^^^^
+    const inParens = parens.slice(1, -1);
+    // if( a: b ; )    if( a: b )
+    //           ^             ^
+    const beforeClose = inParens.trailingWhitespace();
+    this._setRawDefault('beforeClose', () => beforeClose.text);
+    this._setRawDefault('trailingSemi', () => {
+      const i = beforeClose.start.offset - 1; // potential semicolon index
+      return (
+        beforeClose.file.getText(i, i + 1) === ';' &&
+        beforeClose.file.getText(i - 1, i) !== '\\'
+      );
+    });
+  }
 }

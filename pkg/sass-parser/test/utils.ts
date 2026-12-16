@@ -2,6 +2,8 @@
 // MIT-style license that can be found in the LICENSE file or at
 // https://opensource.org/licenses/MIT.
 
+import 'jest-extended';
+
 import {
   AnyExpression,
   AnyIfConditionExpression,
@@ -23,11 +25,15 @@ import {
 } from '../lib';
 
 /** Parses a Sass expression from {@link text}. */
-export function parseExpression<T extends AnyExpression>(text: string): T {
+export function parseExpression<T extends AnyExpression>(
+  text: string,
+  {noRaws}: {noRaws?: boolean} = {},
+): T {
   const interpolation = (scss.parse(`@#{${text}}`).nodes[0] as GenericAtRule)
     .nameInterpolation;
   const expression = interpolation.nodes[0] as T;
   interpolation.removeChild(expression);
+  if (noRaws ?? false) expression.raws = {};
   return expression;
 }
 
@@ -36,7 +42,7 @@ export function parseIfConditionExpression<T extends AnyIfConditionExpression>(
   text: string,
 ): T {
   const ifEntry = (parseExpression(`if(${text}: a)`) as IfExpression).nodes[0];
-  expect(ifEntry.sassType).toEqual('if-entry');
+  expect(ifEntry.sassType).toEqual('if-expression-clause');
   return ifEntry.condition! as T;
 }
 
@@ -87,4 +93,27 @@ export function fromSimpleSelectorProps<T extends AnySimpleSelector>(
   props: SimpleSelectorProps,
 ): T {
   return new CompoundSelector({nodes: [props]}).nodes[0] as T;
+}
+
+/**
+ * Declares a snapshot test named {@link title} for {@link source}'s raws.
+ *
+ * {@link source} must be a Sass expression.
+ */
+export function testExpressionRaws(title: string, source: string): void {
+  it(`${title}: <${source}>`, () =>
+    expect(parseExpression(source).raws).toMatchSnapshot());
+}
+
+/**
+ * Declares a snapshot test named {@link title} for {@link source}'s raws.
+ *
+ * {@link source} must be a Sass `if()` condition expression.
+ */
+export function testIfConditionExpressionRaws(
+  title: string,
+  source: string,
+): void {
+  it(`${title}: <${source}>`, () =>
+    expect(parseIfConditionExpression(source).raws).toMatchSnapshot());
 }

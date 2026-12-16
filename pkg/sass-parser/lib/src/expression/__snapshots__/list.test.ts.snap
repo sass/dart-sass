@@ -1,5 +1,151 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`a list expression raws bracketed empty with whitespace: <[ ]> 1`] = `
+LazyListExpressionRaws {
+  "afterOpen": " ",
+  "beforeClose": undefined,
+  "expressions": undefined,
+  "trailingComma": undefined,
+}
+`;
+
+exports[`a list expression raws bracketed empty without whitespace: <[]> 1`] = `
+LazyListExpressionRaws {
+  "afterOpen": "",
+  "beforeClose": undefined,
+  "expressions": undefined,
+  "trailingComma": undefined,
+}
+`;
+
+exports[`a list expression raws bracketed with one element with a trailing comma with whitespace: <[a,]> 1`] = `
+LazyListExpressionRaws {
+  "afterOpen": "",
+  "beforeClose": "",
+  "expressions": [
+    {
+      "after": "",
+      "before": undefined,
+    },
+  ],
+  "trailingComma": true,
+}
+`;
+
+exports[`a list expression raws bracketed with one element with a trailing comma without whitespace: <[ a/**/,  ]> 1`] = `
+LazyListExpressionRaws {
+  "afterOpen": " ",
+  "beforeClose": "  ",
+  "expressions": [
+    {
+      "after": "/**/",
+      "before": undefined,
+    },
+  ],
+  "trailingComma": true,
+}
+`;
+
+exports[`a list expression raws bracketed with one element without a trailing comma with whitespace: <[ a  ]> 1`] = `
+LazyListExpressionRaws {
+  "afterOpen": " ",
+  "beforeClose": undefined,
+  "expressions": [
+    {
+      "after": "  ",
+      "before": undefined,
+    },
+  ],
+  "trailingComma": false,
+}
+`;
+
+exports[`a list expression raws bracketed with one element without a trailing comma without whitespace: <[a]> 1`] = `
+LazyListExpressionRaws {
+  "afterOpen": "",
+  "beforeClose": undefined,
+  "expressions": [
+    {
+      "after": "",
+      "before": undefined,
+    },
+  ],
+  "trailingComma": false,
+}
+`;
+
+exports[`a list expression raws bracketed with two elements comma-separated with a trailing comma: <[ a /*1*/ , /*2*/ b /*3*/ ,  ]> 1`] = `
+LazyListExpressionRaws {
+  "afterOpen": " ",
+  "beforeClose": "  ",
+  "expressions": [
+    {
+      "after": " /*1*/ ",
+      "before": undefined,
+    },
+    {
+      "after": " /*3*/ ",
+      "before": " /*2*/ ",
+    },
+  ],
+  "trailingComma": true,
+}
+`;
+
+exports[`a list expression raws bracketed with two elements comma-separated without a trailing comma: <[ a /*1*/ , /*2*/ b  ]> 1`] = `
+LazyListExpressionRaws {
+  "afterOpen": " ",
+  "beforeClose": undefined,
+  "expressions": [
+    {
+      "after": " /*1*/ ",
+      "before": undefined,
+    },
+    {
+      "after": "  ",
+      "before": " /*2*/ ",
+    },
+  ],
+  "trailingComma": false,
+}
+`;
+
+exports[`a list expression raws bracketed with two elements slash-separated: <[ a /*1*/ / /*2*/ b  ]> 1`] = `
+LazyListExpressionRaws {
+  "afterOpen": " ",
+  "beforeClose": undefined,
+  "expressions": [
+    {
+      "after": " /*1*/ ",
+      "before": undefined,
+    },
+    {
+      "after": "  ",
+      "before": " /*2*/ ",
+    },
+  ],
+  "trailingComma": undefined,
+}
+`;
+
+exports[`a list expression raws bracketed with two elements space-separated: <[ a/**/b  ]> 1`] = `
+LazyListExpressionRaws {
+  "afterOpen": " ",
+  "beforeClose": undefined,
+  "expressions": [
+    {
+      "after": "/**/",
+      "before": undefined,
+    },
+    {
+      "after": "  ",
+      "before": undefined,
+    },
+  ],
+  "trailingComma": undefined,
+}
+`;
+
 exports[`a list expression toJSON 1`] = `
 {
   "brackets": true,
@@ -14,7 +160,21 @@ exports[`a list expression toJSON 1`] = `
     <foo>,
     <bar>,
   ],
-  "raws": {},
+  "raws": LazyListExpressionRaws {
+    "afterOpen": "",
+    "beforeClose": undefined,
+    "expressions": [
+      {
+        "after": "",
+        "before": undefined,
+      },
+      {
+        "after": "",
+        "before": " ",
+      },
+    ],
+    "trailingComma": false,
+  },
   "sassType": "list",
   "separator": ",",
   "source": <1:4-1:14 in 0>,

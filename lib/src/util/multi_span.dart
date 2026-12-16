@@ -5,6 +5,8 @@
 import 'package:meta/meta.dart';
 import 'package:source_span/source_span.dart';
 
+import 'span.dart';
+
 /// A FileSpan wrapper that with secondary spans attached, so that
 /// [MultiSpan.message] can forward to [SourceSpanExtension.messageMultiple].
 ///
@@ -63,8 +65,8 @@ final class MultiSpan._(
   @override
   SourceSpan union(SourceSpan other) => _primary.union(other);
 
-  MultiSpan subspan(int start, [int? end]) =>
-      _withPrimary(_primary.subspan(start, end));
+  MultiSpan slice(int start, [int? end]) =>
+      _withPrimary(_primary.slice(start, end));
 
   @override
   String highlight({dynamic color}) => _primary.highlightMultiple(

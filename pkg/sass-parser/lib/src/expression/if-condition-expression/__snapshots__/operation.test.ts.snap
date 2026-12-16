@@ -1,5 +1,88 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`an if() condition operation raws with an escape: <sass($foo) \\61nd sass($bar)> 1`] = `
+LazyIfConditionOperationRaws {
+  "operators": [
+    {
+      "after": " ",
+      "before": " ",
+      "operator": {
+        "raw": "\\61nd",
+        "value": "and",
+      },
+    },
+  ],
+}
+`;
+
+exports[`an if() condition operation raws with multiple operators: <sass($foo) or sass($bar) or sass($baz)> 1`] = `
+LazyIfConditionOperationRaws {
+  "operators": [
+    {
+      "after": " ",
+      "before": " ",
+      "operator": {
+        "raw": "or",
+        "value": "or",
+      },
+    },
+    {
+      "after": " ",
+      "before": " ",
+      "operator": {
+        "raw": "or",
+        "value": "or",
+      },
+    },
+  ],
+}
+`;
+
+exports[`an if() condition operation raws with unusual casing: <sass($foo) AND sass($bar)> 1`] = `
+LazyIfConditionOperationRaws {
+  "operators": [
+    {
+      "after": " ",
+      "before": " ",
+      "operator": {
+        "raw": "AND",
+        "value": "and",
+      },
+    },
+  ],
+}
+`;
+
+exports[`an if() condition operation raws with whitespace: <sass($foo)  and  sass($bar)> 1`] = `
+LazyIfConditionOperationRaws {
+  "operators": [
+    {
+      "after": "  ",
+      "before": "  ",
+      "operator": {
+        "raw": "and",
+        "value": "and",
+      },
+    },
+  ],
+}
+`;
+
+exports[`an if() condition operation raws without whitespace: <sass($foo)and sass($bar)> 1`] = `
+LazyIfConditionOperationRaws {
+  "operators": [
+    {
+      "after": " ",
+      "before": "",
+      "operator": {
+        "raw": "and",
+        "value": "and",
+      },
+    },
+  ],
+}
+`;
+
 exports[`an if() condition operation toJSON and 1`] = `
 {
   "inputs": [
@@ -14,7 +97,18 @@ exports[`an if() condition operation toJSON and 1`] = `
     <sass($bar)>,
   ],
   "operator": "and",
-  "raws": {},
+  "raws": LazyIfConditionOperationRaws {
+    "operators": [
+      {
+        "after": " ",
+        "before": " ",
+        "operator": {
+          "raw": "and",
+          "value": "and",
+        },
+      },
+    ],
+  },
   "sassType": "if-condition-operation",
   "source": <1:7-1:32 in 0>,
 }
@@ -34,7 +128,18 @@ exports[`an if() condition operation toJSON or 1`] = `
     <sass($bar)>,
   ],
   "operator": "or",
-  "raws": {},
+  "raws": LazyIfConditionOperationRaws {
+    "operators": [
+      {
+        "after": " ",
+        "before": " ",
+        "operator": {
+          "raw": "or",
+          "value": "or",
+        },
+      },
+    ],
+  },
   "sassType": "if-condition-operation",
   "source": <1:7-1:31 in 0>,
 }

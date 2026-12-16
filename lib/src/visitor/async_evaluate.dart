@@ -43,6 +43,7 @@ import '../utils.dart';
 import '../util/character.dart';
 import '../util/map.dart';
 import '../util/nullable.dart';
+import '../util/span.dart';
 import '../value.dart';
 import 'interface/css.dart';
 import 'interface/expression.dart';
@@ -2941,18 +2942,18 @@ final class _EvaluateVisitor({
   @override
   Future<Value> visitIfExpression(IfExpression node) async {
     List<(String, Value)>? results;
-    for (var (condition, expression) in node.branches) {
-      var result = await condition?.accept(this) ?? true;
+    for (var clause in node.clauses) {
+      var result = await clause.condition?.accept(this) ?? true;
       switch (result) {
         case String condition:
           results ??= [];
-          results.add((condition, await expression.accept(this)));
+          results.add((condition, await clause.value.accept(this)));
 
         case true when results != null:
-          results.add(('else', await expression.accept(this)));
+          results.add(('else', await clause.value.accept(this)));
 
         case true:
-          return await expression.accept(this);
+          return await clause.value.accept(this);
       }
     }
 
@@ -3725,7 +3726,7 @@ final class _EvaluateVisitor({
         // add special case error handling to help clarify the issue.
         throw _exception(
           '"+" and "-" must be surrounded by whitespace in calculations.',
-          currentNode.span.subspan(0, 1),
+          currentNode.span.slice(0, 1),
         );
       } else {
         throw _exception(

@@ -25,7 +25,7 @@ final class MixinRule extends CallableDeclaration implements SassDeclaration {
   @override
   FileSpan get nameSpan {
     var startSpan = span.text.startsWith('=')
-        ? span.subspan(1).trimLeft()
+        ? span.slice(1).trimLeft()
         : span.withoutInitialAtRule();
     return startSpan.initialIdentifier();
   }

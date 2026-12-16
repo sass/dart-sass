@@ -165,7 +165,7 @@ describe('an if() condition negatoin', () => {
 
   describe('clone()', () => {
     beforeEach(() => {
-      node.raws.between = '  ';
+      node = utils.parseIfConditionExpression('not  sass(true)');
     });
 
     describe('with no overrides', () => {
@@ -199,6 +199,7 @@ describe('an if() condition negatoin', () => {
 
         it('undefined', () =>
           expect(node.clone({raws: undefined}).raws).toEqual({
+            not: 'not',
             between: '  ',
           }));
       });
@@ -219,6 +220,19 @@ describe('an if() condition negatoin', () => {
           ));
       });
     });
+  });
+
+  describe('raws', () => {
+    utils.testIfConditionExpressionRaws(
+      'whitespace between',
+      'not  sass(true)',
+    );
+
+    utils.testIfConditionExpressionRaws(
+      'with unusual casing',
+      'NoT sass(true)',
+    );
+    utils.testIfConditionExpressionRaws('with an escape', '\\4Eot sass(true)');
   });
 
   it('toJSON', () =>

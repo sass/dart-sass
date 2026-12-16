@@ -2,7 +2,7 @@
 // MIT-style license that can be found in the LICENSE file or at
 // https://opensource.org/licenses/MIT.
 
-import {IfConditionSass, IfEntry, IfExpression} from '../..';
+import {IfConditionSass, IfExpression, IfExpressionClause} from '../..';
 import * as utils from '../../../test/utils';
 
 type EachFn = Parameters<IfExpression['each']>[0];
@@ -100,7 +100,7 @@ describe('an if expression', () => {
     beforeEach(() => void (node = new IfExpression({nodes: []})));
 
     it('a single entry', () => {
-      const entry = new IfEntry({
+      const entry = new IfExpressionClause({
         condition: {value: true},
         value: {text: 'foo'},
       });
@@ -110,11 +110,14 @@ describe('an if expression', () => {
     });
 
     it('a list of entries', () => {
-      const entry1 = new IfEntry({
+      const entry1 = new IfExpressionClause({
         condition: {value: true},
         value: {text: 'foo'},
       });
-      const entry2 = new IfEntry({condition: 'else', value: {text: 'bar'}});
+      const entry2 = new IfExpressionClause({
+        condition: 'else',
+        value: {text: 'bar'},
+      });
       node.append([entry1, entry2]);
       expect(node.nodes[0]).toBe(entry1);
       expect(node.nodes[1]).toBe(entry2);
@@ -546,7 +549,7 @@ describe('an if expression', () => {
     );
 
     it('inserts one node', () => {
-      node.push(new IfEntry([{variableName: 'zip'}, {text: 'zap'}]));
+      node.push(new IfExpressionClause([{variableName: 'zip'}, {text: 'zap'}]));
       expect(node.nodes).toHaveLength(3);
       expect(node.nodes[0]).toHaveNode('condition', 'sass($foo)');
       expect(node.nodes[1]).toHaveNode('condition', 'sass($baz)');
@@ -562,12 +565,17 @@ describe('an if expression', () => {
           ['zip', 'zap'],
         ],
         0,
-        () => node.push(new IfEntry([{variableName: 'zip'}, {text: 'zap'}])),
+        () =>
+          node.push(
+            new IfExpressionClause([{variableName: 'zip'}, {text: 'zap'}]),
+          ),
       ));
 
     it('returns itself', () =>
       expect(
-        node.push(new IfEntry([{variableName: 'zip'}, {text: 'zap'}])),
+        node.push(
+          new IfExpressionClause([{variableName: 'zip'}, {text: 'zap'}]),
+        ),
       ).toBe(node));
   });
 
@@ -720,20 +728,9 @@ describe('an if expression', () => {
 
       it('with default raws', () => expect(node.toString()).toBe('if()'));
 
-      it('with afterOpen', () => {
-        node.raws.afterOpen = '/**/';
-        expect(node.toString()).toBe('if(/**/)');
-      });
-
       it('with beforeClose', () => {
         node.raws.beforeClose = '/**/';
         expect(node.toString()).toBe('if(/**/)');
-      });
-
-      it('with afterOpen and beforeClose', () => {
-        node.raws.afterOpen = '/**/';
-        node.raws.beforeClose = '  ';
-        expect(node.toString()).toBe('if(/**/  )');
       });
 
       it('ignores trailingSemicolon', () => {
@@ -751,19 +748,6 @@ describe('an if expression', () => {
 
       it('with default raws', () =>
         expect(node.toString()).toBe('if(sass($foo): bar)'));
-
-      describe('with afterOpen', () => {
-        it('on its own', () => {
-          node.raws.afterOpen = '/**/';
-          expect(node.toString()).toBe('if(/**/sass($foo): bar)');
-        });
-
-        it('and nodes.before', () => {
-          node.raws.afterOpen = '/**/';
-          node.first!.raws.before = '  ';
-          expect(node.toString()).toBe('if(/**/  sass($foo): bar)');
-        });
-      });
 
       describe('with afterClose', () => {
         it('on its own', () => {
@@ -827,9 +811,9 @@ describe('an if expression', () => {
     let original: IfExpression;
 
     beforeEach(() => {
-      original = utils.parseExpression('if(sass($foo): bar; sass($baz): bang)');
-      // TODO: remove this once raws are properly parsed.
-      original.raws.afterOpen = '  ';
+      original = utils.parseExpression(
+        'if(sass($foo): bar; sass($baz): bang  )',
+      );
     });
 
     describe('with no overrides', () => {
@@ -846,7 +830,8 @@ describe('an if expression', () => {
           expect(clone.nodes[1]).toHaveStringExpression('value', 'bang');
         });
 
-        it('raws', () => expect(clone.raws).toEqual({afterOpen: '  '}));
+        it('raws', () =>
+          expect(clone.raws).toEqual({beforeClose: '  ', trailingSemi: false}));
 
         it('source', () => expect(clone.source).toBe(original.source));
       });
@@ -881,13 +866,28 @@ describe('an if expression', () => {
 
       describe('raws', () => {
         it('defined', () =>
-          expect(
-            original.clone({raws: {beforeClose: '/**/'}}).raws.beforeClose,
-          ).toBe('/**/'));
+          expect(original.clone({raws: {beforeClose: '/**/'}}).raws).toEqual({
+            beforeClose: '/**/',
+          }));
 
         it('undefined', () =>
-          expect(original.clone({raws: undefined}).raws.afterOpen).toBe('  '));
+          expect(original.clone({raws: undefined}).raws).toEqual({
+            beforeClose: '  ',
+            trailingSemi: false,
+          }));
       });
+    });
+  });
+
+  describe('raws', () => {
+    describe('trailing whitespace', () => {
+      utils.testExpressionRaws('without semicolon', 'if(sass($foo): bar  )');
+      utils.testExpressionRaws('with semicolon', 'if(sass($foo): bar ;  )');
+    });
+
+    describe('no trailing whitespace', () => {
+      utils.testExpressionRaws('without semicolon', 'if(sass($foo): bar)');
+      utils.testExpressionRaws('with semicolon', 'if(sass($foo): bar ;)');
     });
   });
 

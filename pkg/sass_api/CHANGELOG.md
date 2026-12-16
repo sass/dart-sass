@@ -1,4 +1,4 @@
-## 19.0.0
+## 19.0.0-dev
 
 * Add a `ReplaceSelectorVisitor` class.
 
@@ -35,9 +35,9 @@
 * `Value.assertSelector()` and `Value.assertComplexSelector()` now forbid
   selectors with leading or trailing combinators by default.
 
-## 18.6.0
-
-* No user-visible changes.
+* Add a new `IfExpressionClause` type which tracks the source span for `if()`
+  expression clauses. `IfExpression` now contains a list of these instead of raw
+  pairs, named `clauses` instead of `branches`.
 
 ## 18.5.0
 

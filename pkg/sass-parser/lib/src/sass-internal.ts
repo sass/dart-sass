@@ -21,10 +21,14 @@ export interface FileSpan extends sass.SourceSpan {
   trim(): FileSpan;
   trimLeft(): FileSpan;
   trimRight(): FileSpan;
+  initialWhitespace(): FileSpan;
+  trailingWhitespace(): FileSpan;
   initialIdentifier(includeLeading?: number): FileSpan;
   withoutInitialIdentifier(): FileSpan;
   before(span: FileSpan): FileSpan;
   after(span: FileSpan): FileSpan;
+  between(span: FileSpan): FileSpan;
+  slice(start: number, end?: number): FileSpan;
 }
 
 export interface SourceFile {
@@ -333,6 +337,8 @@ declare namespace SassInternal {
     readonly namespace: string | null | undefined;
     readonly name: string;
     readonly arguments: ArgumentList;
+    readonly namespaceSpan: FileSpan | null | undefined;
+    readonly nameSpan: FileSpan;
   }
 
   class LegacyIfExpression extends Expression {
@@ -367,10 +373,13 @@ declare namespace SassInternal {
   }
 
   class IfExpression extends Expression {
-    readonly branches: DartPair<
-      IfConditionExpression | undefined,
-      Expression
-    >[];
+    readonly clauses: IfExpressionClause[];
+  }
+
+  class IfExpressionClause extends SassNode {
+    readonly condition?: IfConditionExpression | null;
+    readonly value: Expression;
+    readonly span: FileSpan;
   }
 
   class IfConditionExpression extends SassNode {
@@ -564,6 +573,7 @@ export type Interpolation = SassInternal.Interpolation;
 export type Expression = SassInternal.Expression;
 export type BinaryOperationExpression = SassInternal.BinaryOperationExpression;
 export type FunctionExpression = SassInternal.FunctionExpression;
+export type IfExpressionClause = SassInternal.IfExpressionClause;
 export type IfExpression = SassInternal.IfExpression;
 export type IfConditionExpression = SassInternal.IfConditionExpression;
 export type IfConditionParenthesized = SassInternal.IfConditionParenthesized;

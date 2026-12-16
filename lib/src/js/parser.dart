@@ -97,17 +97,23 @@ ParserExports loadParserExports() {
 
 /// Updates the prototype of a [FileSpan] to provide access to JS.
 void _updateFileSpanPrototype(FileSpan span) {
-  getJSClass(span).defineMethods({
-    'trim': (FileSpan span) => span.trim(),
-    'trimLeft': (FileSpan span) => span.trimLeft(),
-    'trimRight': (FileSpan span) => span.trimRight(),
-    'initialIdentifier': (FileSpan span, [int includeLeading = 0]) =>
-        span.initialIdentifier(includeLeading: includeLeading),
-    'withoutInitialIdentifier': (FileSpan span) =>
-        span.withoutInitialIdentifier(),
-    'before': (FileSpan span, FileSpan other) => span.before(other),
-    'after': (FileSpan span, FileSpan other) => span.after(other),
-  });
+  getJSClass(span)
+    ..defineMethods({
+      'trim': (FileSpan span) => span.trim(),
+      'trimLeft': (FileSpan span) => span.trimLeft(),
+      'trimRight': (FileSpan span) => span.trimRight(),
+      'initialWhitespace': (FileSpan span) => span.initialWhitespace(),
+      'trailingWhitespace': (FileSpan span) => span.trailingWhitespace(),
+      'initialIdentifier': (FileSpan span, [int includeLeading = 0]) =>
+          span.initialIdentifier(includeLeading: includeLeading),
+      'withoutInitialIdentifier': (FileSpan span) =>
+          span.withoutInitialIdentifier(),
+      'before': (FileSpan span, FileSpan other) => span.before(other),
+      'after': (FileSpan span, FileSpan other) => span.after(other),
+      'between': (FileSpan span, FileSpan other) => span.between(other),
+      'slice': (FileSpan span, int start, [int? end]) => span.slice(start, end),
+    })
+    ..defineGetter('length', (FileSpan span) => span.length);
 }
 
 /// Updates the prototype of [LazyFileSpan] to provide access to JS.
@@ -115,7 +121,6 @@ void _updateLazyFileSpanPrototype() {
   var span = LazyFileSpan(() => bogusSpan);
   getJSClass(span).defineGetters({
     'file': (LazyFileSpan span) => span.file,
-    'length': (LazyFileSpan span) => span.length,
     'sourceUrl': (LazyFileSpan span) => span.sourceUrl,
   });
   _updateFileSpanPrototype(span);
@@ -174,10 +179,15 @@ void _updateAstPrototypes() {
       .defineGetter('arguments', (IncludeRule self) => self.arguments);
   getJSClass(ContentRule(arguments, bogusSpan))
       .defineGetter('arguments', (ContentRule self) => self.arguments);
-  getJSClass(FunctionExpression('a', arguments, bogusSpan))
-      .defineGetter('arguments', (FunctionExpression self) => self.arguments);
+  getJSClass(FunctionExpression('a', arguments, bogusSpan)).defineGetters({
+    'arguments': (FunctionExpression self) => self.arguments,
+    'nameSpan': (FunctionExpression self) => self.nameSpan,
+    'namespaceSpan': (FunctionExpression self) => self.namespaceSpan,
+  });
   getJSClass(LegacyIfExpression(arguments, bogusSpan))
       .defineGetter('arguments', (LegacyIfExpression self) => self.arguments);
+  getJSClass(IfExpressionClause.elseClause(string, bogusSpan))
+      .defineGetter('span', (IfExpressionClause clause) => clause.span);
   getJSClass(
     InterpolatedFunctionExpression(_interpolation, arguments, bogusSpan),
   ).defineGetter(
@@ -186,6 +196,8 @@ void _updateAstPrototypes() {
   );
   getJSClass(IfConditionFunction(_interpolation, _interpolation, bogusSpan))
       .defineGetter('arguments', (IfConditionFunction self) => self.arguments);
+  getJSClass(BooleanOperator.and)
+      .defineGetter('name', (BooleanOperator self) => self.name);
 
   _addSupportsConditionToInterpolation();
 

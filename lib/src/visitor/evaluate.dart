@@ -5,7 +5,7 @@
 // DO NOT EDIT. This file was generated from async_evaluate.dart.
 // See tool/grind/synchronize.dart for details.
 //
-// Checksum: 105c5ba97e21915e5b815453d424a1d27db25b31
+// Checksum: 1f9d4cd032f409bbebba521088755ce73894912e
 //
 // ignore_for_file: unused_import
 
@@ -52,6 +52,7 @@ import '../utils.dart';
 import '../util/character.dart';
 import '../util/map.dart';
 import '../util/nullable.dart';
+import '../util/span.dart';
 import '../value.dart';
 import 'interface/css.dart';
 import 'interface/expression.dart';
@@ -2915,18 +2916,18 @@ final class _EvaluateVisitor({
   @override
   Value visitIfExpression(IfExpression node) {
     List<(String, Value)>? results;
-    for (var (condition, expression) in node.branches) {
-      var result = condition?.accept(this) ?? true;
+    for (var clause in node.clauses) {
+      var result = clause.condition?.accept(this) ?? true;
       switch (result) {
         case String condition:
           results ??= [];
-          results.add((condition, expression.accept(this)));
+          results.add((condition, clause.value.accept(this)));
 
         case true when results != null:
-          results.add(('else', expression.accept(this)));
+          results.add(('else', clause.value.accept(this)));
 
         case true:
-          return expression.accept(this);
+          return clause.value.accept(this);
       }
     }
 
@@ -3690,7 +3691,7 @@ final class _EvaluateVisitor({
         // add special case error handling to help clarify the issue.
         throw _exception(
           '"+" and "-" must be surrounded by whitespace in calculations.',
-          currentNode.span.subspan(0, 1),
+          currentNode.span.slice(0, 1),
         );
       } else {
         throw _exception(
