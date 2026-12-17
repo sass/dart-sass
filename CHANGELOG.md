@@ -1,3 +1,7 @@
+## 2.1.0
+
+* Add support for the plain-CSS `random()` function.
+
 ## 2.0.1
 
 * Fix a precedence bug in calculations with subtraction following division.

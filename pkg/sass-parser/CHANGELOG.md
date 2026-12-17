@@ -1,3 +1,7 @@
+## 0.6.2
+
+* No user-visible changes.
+
 ## 0.6.1
 
 * No user-visible changes.
