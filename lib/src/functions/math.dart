@@ -33,7 +33,20 @@ final global = UnmodifiableListView([
   _max.withDeprecationWarning('math'),
   _min.withDeprecationWarning('math'),
   _percentage.withDeprecationWarning('math'),
-  _randomFunction.withDeprecationWarning('math'),
+
+  BuiltInCallable.overloadedFunction("random", {
+    r"$limit: null": (arguments) {
+      warnForGlobalBuiltIn('math', 'random');
+      return _randomImpl(arguments);
+    },
+    r"$args...": (arguments) {
+      var argsString = arguments[0].asList
+          .map((argument) => argument.toCssString())
+          .join(', ');
+      return SassString("random($argsString)", quotes: false);
+    },
+  }),
+
   _round.withDeprecationWarning('math'),
   _unit.withDeprecationWarning('math'),
   _compatible.withDeprecationWarning('math').withName("comparable"),
@@ -219,7 +232,10 @@ final _percentage = _function("percentage", r"$number", (arguments) {
 
 final _random = math.Random();
 
-final _randomFunction = _function("random", r"$limit: null", (arguments) {
+final _randomFunction = _function("random", r"$limit: null", _randomImpl);
+
+/// The implementation of the Sass `math.random()` function.
+SassNumber _randomImpl(List<Value> arguments) {
   if (arguments[0] == sassNull) return SassNumber(_random.nextDouble());
   var limit = arguments[0].assertNumber("limit");
 
@@ -232,7 +248,7 @@ final _randomFunction = _function("random", r"$limit: null", (arguments) {
     numeratorUnits: limit.numeratorUnits,
     denominatorUnits: limit.denominatorUnits,
   );
-});
+}
 
 final _div = _function("div", r"$number1, $number2", (arguments) {
   switch ((arguments[0], arguments[1])) {
