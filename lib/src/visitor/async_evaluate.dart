@@ -3664,7 +3664,7 @@ final class _EvaluateVisitor({
   /// If [sum] is a (sequence of) additive binary operation(s), injects
   /// [newHead] as the first operand in the sequence, separated by [op].
   ///
-  /// Otherwise, returns `newHead op remainder`.
+  /// Otherwise, returns `newHead op sum`.
   ///
   /// For example, if [newHead] is 1, [newOperator] is [BinaryOperator.minus],
   /// and [sum] is `(2 + 3) - 4`, this returns `((1 - 2) + 3) - 4`.
