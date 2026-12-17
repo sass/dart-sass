@@ -31,7 +31,8 @@ final class SassMap extends Value {
 
   @override
   List<Value> get asList => [
-    for (var (key, value) in contents.pairs) SassList([key, value], .space),
+    for (var (key, value) in contents.entryPairs)
+      SassList([key, value], .space),
   ];
 
   /// @nodoc

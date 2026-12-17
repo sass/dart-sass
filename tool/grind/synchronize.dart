@@ -46,7 +46,7 @@ final _sharedClasses = const ['EvaluateResult'];
 /// to a synchronous equivalent.
 @Task('Compile async code to synchronous code.')
 void synchronize() {
-  for (var (source, target) in sources.pairs) {
+  for (var (source, target) in sources.entryPairs) {
     File(target).writeAsStringSync(synchronizeFile(source));
     DartFmt.format(target);
   }

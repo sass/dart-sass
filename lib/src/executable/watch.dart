@@ -194,7 +194,8 @@ final class _Watcher(
 
       return [
         // PathMap always has nullable keys
-        for (var (path!, type) in typeForPath.pairs) WatchEvent(type, path),
+        for (var (path!, type) in typeForPath.entryPairs)
+          WatchEvent(type, path),
       ];
     });
   }
@@ -244,7 +245,7 @@ final class _Watcher(
 
     for (var (sourceDir, destinationDir) in _sourceDirectoriesToDestinations(
       _options,
-    ).pairs) {
+    ).entryPairs) {
       if (!p.isWithin(sourceDir, source)) continue;
 
       var destination = p.join(

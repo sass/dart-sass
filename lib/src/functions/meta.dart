@@ -53,7 +53,7 @@ final _shared = UnmodifiableListView([
   _function("keywords", r"$args", (arguments) {
     if (arguments[0] case SassArgumentList(:var keywords)) {
       return SassMap({
-        for (var (key, value) in keywords.pairs)
+        for (var (key, value) in keywords.entryPairs)
           SassString(key, quotes: false): value,
       });
     } else {

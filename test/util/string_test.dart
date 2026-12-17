@@ -30,13 +30,13 @@ void main() {
         };
 
         group("at the very beginning that's", () {
-          for (var (name, char) in chars.pairs) {
+          for (var (name, char) in chars.entryPairs) {
             test(name, () => expect(char.toCssIdentifier(), equals(char)));
           }
         });
 
         group("after a single hyphen that's", () {
-          for (var (name, char) in chars.pairs) {
+          for (var (name, char) in chars.entryPairs) {
             test(
               name,
               () => expect('-$char'.toCssIdentifier(), equals('-$char')),
@@ -67,7 +67,7 @@ void main() {
         };
 
         group("after a name start that's", () {
-          for (var (name, char) in chars.pairs) {
+          for (var (name, char) in chars.entryPairs) {
             test(
               name,
               () => expect('a$char'.toCssIdentifier(), equals('a$char')),
@@ -76,7 +76,7 @@ void main() {
         });
 
         group("after a double hyphen that's", () {
-          for (var (name, char) in chars.pairs) {
+          for (var (name, char) in chars.entryPairs) {
             test(
               name,
               () => expect('--$char'.toCssIdentifier(), equals('--$char')),
@@ -103,13 +103,13 @@ void main() {
         };
 
         group("at the very beginning that's", () {
-          for (var (name, (char, escape)) in chars.pairs) {
+          for (var (name, (char, escape)) in chars.entryPairs) {
             test(name, () => expect(char.toCssIdentifier(), equals(escape)));
           }
         });
 
         group("after a single hyphen that's", () {
-          for (var (name, (char, escape)) in chars.pairs) {
+          for (var (name, (char, escape)) in chars.entryPairs) {
             test(
               name,
               () => expect('-$char'.toCssIdentifier(), equals('-$escape')),
@@ -127,7 +127,7 @@ void main() {
           };
 
           group("at the very beginning that's", () {
-            for (var (name, (char, escape)) in chars.pairs) {
+            for (var (name, (char, escape)) in chars.entryPairs) {
               test(
                 name,
                 () => expect(char.toCssIdentifier(body: true), equals(escape)),
@@ -136,7 +136,7 @@ void main() {
           });
 
           group("after a single hyphen that's", () {
-            for (var (name, (char, escape)) in chars.pairs) {
+            for (var (name, (char, escape)) in chars.entryPairs) {
               test(
                 name,
                 () => expect(
@@ -159,7 +159,7 @@ void main() {
         };
 
         group("after a name start that's", () {
-          for (var (name, (char, escape)) in chars.pairs) {
+          for (var (name, (char, escape)) in chars.entryPairs) {
             test(
               name,
               () => expect('a$char'.toCssIdentifier(), equals('a$escape')),
@@ -168,7 +168,7 @@ void main() {
         });
 
         group("after a double hyphen that's", () {
-          for (var (name, (char, escape)) in chars.pairs) {
+          for (var (name, (char, escape)) in chars.entryPairs) {
             test(
               name,
               () => expect('--$char'.toCssIdentifier(), equals('--$escape')),
@@ -191,13 +191,13 @@ void main() {
       };
 
       group("a starting character that's", () {
-        for (var (name, char) in chars.pairs) {
+        for (var (name, char) in chars.entryPairs) {
           test(name, () => expect(char.toCssIdentifier, throwsFormatException));
         }
       });
 
       group("after a hyphen that's", () {
-        for (var (name, char) in chars.pairs) {
+        for (var (name, char) in chars.entryPairs) {
           test(
             name,
             () => expect('-$char'.toCssIdentifier, throwsFormatException),
@@ -206,7 +206,7 @@ void main() {
       });
 
       group("after a name start that's", () {
-        for (var (name, char) in chars.pairs) {
+        for (var (name, char) in chars.entryPairs) {
           test(
             name,
             () => expect('a$char'.toCssIdentifier, throwsFormatException),
@@ -215,7 +215,7 @@ void main() {
       });
 
       group("after a double hyphen that's", () {
-        for (var (name, char) in chars.pairs) {
+        for (var (name, char) in chars.entryPairs) {
           test(
             name,
             () => expect('--$char'.toCssIdentifier, throwsFormatException),
@@ -224,7 +224,7 @@ void main() {
       });
 
       group("before a body char that's", () {
-        for (var (name, char) in chars.pairs) {
+        for (var (name, char) in chars.entryPairs) {
           test(
             name,
             () => expect('a${char}b'.toCssIdentifier, throwsFormatException),

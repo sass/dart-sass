@@ -768,7 +768,7 @@ base class Parser {
       if (startsWithIgnoreCase(error.message, "expected")) {
         span = _adjustExceptionSpan(span);
         secondarySpans = {
-          for (var (span, description) in secondarySpans.pairs)
+          for (var (span, description) in secondarySpans.entryPairs)
             _adjustExceptionSpan(span): description,
         };
       }

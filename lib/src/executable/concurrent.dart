@@ -24,7 +24,7 @@ Future<bool> compileStylesheets(
   Map<String?, String?> sourcesToDestinations, {
   bool ifModified = false,
 }) async {
-  var errorsWithStackTraces = switch ([...sourcesToDestinations.pairs]) {
+  var errorsWithStackTraces = switch ([...sourcesToDestinations.entryPairs]) {
     // Concurrency does add some overhead, so avoid it in the common case of
     // compiling a single stylesheet.
     [(var source, var destination)] => [

@@ -73,7 +73,7 @@ final class Protofier(
           ..id = _argumentLists.length
           ..separator = _protofySeparator(value.separator)
           ..keywords.addAll({
-            for (var (key, value) in value.keywordsWithoutMarking.pairs)
+            for (var (key, value) in value.keywordsWithoutMarking.entryPairs)
               key: protofy(value),
           })
           ..contents.addAll(value.asList.map(protofy));
@@ -84,7 +84,7 @@ final class Protofier(
           ..contents.addAll(value.asList.map(protofy));
       case SassMap():
         result.map = Value_Map();
-        for (var (key, value) in value.contents.pairs) {
+        for (var (key, value) in value.contents.entryPairs) {
           result.map.entries.add(
             Value_Map_Entry()
               ..key = protofy(key)
@@ -242,7 +242,7 @@ final class Protofier(
           }
 
           return SassArgumentList(value.argumentList.contents.map(_deprotofy), {
-            for (var (name, value) in value.argumentList.keywords.pairs)
+            for (var (name, value) in value.argumentList.keywords.entryPairs)
               name: _deprotofy(value),
           }, separator);
 
