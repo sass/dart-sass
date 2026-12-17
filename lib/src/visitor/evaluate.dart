@@ -5,7 +5,7 @@
 // DO NOT EDIT. This file was generated from async_evaluate.dart.
 // See tool/grind/synchronize.dart for details.
 //
-// Checksum: b383b5f2955b92f58abd905e5b039d4c9bd6bcfe
+// Checksum: 7664985c6c531e333283e957abcb4c6677198735
 //
 // ignore_for_file: unused_import
 
@@ -3629,7 +3629,7 @@ final class _EvaluateVisitor({
   /// If [sum] is a (sequence of) additive binary operation(s), injects
   /// [newHead] as the first operand in the sequence, separated by [op].
   ///
-  /// Otherwise, returns `newHead op remainder`.
+  /// Otherwise, returns `newHead op sum`.
   ///
   /// For example, if [newHead] is 1, [newOperator] is [BinaryOperator.minus],
   /// and [sum] is `(2 + 3) - 4`, this returns `((1 - 2) + 3) - 4`.
