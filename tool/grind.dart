@@ -96,6 +96,8 @@ void main(List<String> args) {
     'parser_',
   };
 
+  pkg.jsFlags.value.add("--deprecated-js-interop");
+
   // At time of writing (with Dart 3.13.0), `-O4` is equivalent in practice to
   // `-O2 --omit-implicit-checks --trust-primitives`. However, `-O3` and `-O4`
   // removes the guarantee that *any* subclasses of `Error` will be thrown in
