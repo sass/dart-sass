@@ -5,7 +5,7 @@
 // DO NOT EDIT. This file was generated from async_evaluate.dart.
 // See tool/grind/synchronize.dart for details.
 //
-// Checksum: 105c5ba97e21915e5b815453d424a1d27db25b31
+// Checksum: 7664985c6c531e333283e957abcb4c6677198735
 //
 // ignore_for_file: unused_import
 
@@ -3468,47 +3468,51 @@ final class _EvaluateVisitor({
     _splitCalculationSumTail(left),
     _splitCalculationSumHead(right),
   )) {
-    // Example: 1 + 2 / 3 + 4
+    // Example: 1 - 2 + 3 / 4 - 5 + 6
     (
-      //   1                  +                 2
+      //   1 - 2              +                 3
       (var leftRemainder, var leftOperator, var leftOperand),
-      //   3                 +                  4
+      //   4                 -                  5 + 6
       (var rightOperand, var rightOperator, var rightRemainder),
     ) =>
-      // (1 + (2 / 3)) + 4
-      BinaryOperationExpression(
-        rightOperator,
-        // 1 + (2 / 3)
+      // (((1 - 2) + (3 / 4)) - 5) + 6
+      _injectSumHead(
+        // (1 - 2) + (3 / 4)
         BinaryOperationExpression(
           leftOperator,
           leftRemainder,
-          // 2 / 3
+          // 3 / 4
           _adjustSingleSlash(leftOperand, rightOperand),
         ),
+        rightOperator,
         rightRemainder,
       ),
-    // Example: 1 + 2 / 3
-    //    1                  +                 2
+    // Example: 1 - 2 + 3 / 4
+    //    1 - 2              +                 3 / 4
     ((var leftRemainder, var leftOperator, var leftOperand), _) =>
-      // 1 + (2 / 3)
+      // (1 - 2) + (3 / 4)
       BinaryOperationExpression(
         leftOperator,
         leftRemainder,
-        // 2 / 3
+        // 3 / 4
         _adjustSingleSlash(leftOperand, right),
       ),
-    // Example: 1 / 2 + 3
-    //       2                 +                  3
+    // Example: 1 / 2 - 3 + 4
+    //       1 / 2             -                  3 + 4
     (_, (var rightOperand, var rightOperator, var rightRemainder)) =>
-      // (1 / 2) + 3
-      BinaryOperationExpression(
-        rightOperator,
+      // ((1 / 2) - 3) + 4
+      _injectSumHead(
         // 1 / 2
         _adjustSingleSlash(left, rightOperand),
+        rightOperator,
         rightRemainder,
       ),
     _ => switch (right) {
       // Example: 1 / 2 * 3
+      //
+      // Note: because multiplication is associative and multiple divisions
+      // are already handled by [_adjustSlashPrecedence], we don't need the
+      // equivalent of [_injectSumHead] here.
       BinaryOperationExpression(
         operator: .times,
         left: var rightOperand, // 2
@@ -3621,6 +3625,31 @@ final class _EvaluateVisitor({
         return null;
     }
   }
+
+  /// If [sum] is a (sequence of) additive binary operation(s), injects
+  /// [newHead] as the first operand in the sequence, separated by [op].
+  ///
+  /// Otherwise, returns `newHead op sum`.
+  ///
+  /// For example, if [newHead] is 1, [newOperator] is [BinaryOperator.minus],
+  /// and [sum] is `(2 + 3) - 4`, this returns `((1 - 2) + 3) - 4`.
+  Expression _injectSumHead(
+    Expression newHead,
+    BinaryOperator newOperator,
+    Expression sum,
+  ) => switch (sum) {
+    BinaryOperationExpression(
+      operator: (.plus || .minus) && var operator,
+      :var left,
+      :var right,
+    ) =>
+      BinaryOperationExpression(
+        operator,
+        _injectSumHead(newHead, newOperator, left),
+        right,
+      ),
+    _ => BinaryOperationExpression(newOperator, newHead, sum),
+  };
 
   /// Throws an error if [node] requires whitespace around its operator in a
   /// calculation but doesn't have it.

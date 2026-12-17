@@ -1,3 +1,7 @@
+## 0.6.1
+
+* No user-visible changes.
+
 ## 0.6.0
 
 * `/` is now parsed as slash-separated lists rather than division in SassScript.

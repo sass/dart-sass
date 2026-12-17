@@ -1,3 +1,7 @@
+## 2.0.1
+
+* Fix a precedence bug in calculations with subtraction following division.
+
 ## 2.0.0
 
 * **Breaking change:** `/` is now used for slash-separated lists rather than
