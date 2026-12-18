@@ -117,7 +117,7 @@ const _unitsByType = {
 
 /// A map from units to the human-readable names of those unit types.
 final _typesByUnit = {
-  for (var (type, units) in _unitsByType.pairs)
+  for (var (type, units) in _unitsByType.entryPairs)
     for (var unit in units) unit: type,
 };
 

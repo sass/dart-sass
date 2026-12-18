@@ -340,7 +340,7 @@ final class NodePackageImporter(String entryPointDirectory) extends Importer {
       case String string:
         return p.join(packageRoot, p.fromUri(string));
       case Map<String, dynamic> map:
-        for (var (key, value) in map.pairs) {
+        for (var (key, value) in map.entryPairs) {
           if (!const {'sass', 'style', 'default'}.contains(key)) continue;
           if (value == null) continue;
           if (_packageTargetResolve(

@@ -5,7 +5,7 @@
 // DO NOT EDIT. This file was generated from async_environment.dart.
 // See tool/grind/synchronize.dart for details.
 //
-// Checksum: a7346473277b32929ab568161c26fd22906ed8cc
+// Checksum: 9c1c6d1d39125080ce1130e52ffd1fcf3cb473e8
 //
 // ignore_for_file: unused_import
 
@@ -338,7 +338,7 @@ final class Environment {
       larger = newMembers;
     }
 
-    for (var (name, small) in smaller.pairs) {
+    for (var (name, small) in smaller.entryPairs) {
       var large = larger[name];
       if (large == null) continue;
       if (type == "variable"
@@ -371,7 +371,7 @@ final class Environment {
     var forwardedModules = _forwardedModules;
     if (forwardedModules != null) {
       forwarded = {
-        for (var (module, node) in forwarded.pairs)
+        for (var (module, node) in forwarded.entryPairs)
           if (!forwardedModules.containsKey(module) ||
               !_globalModules.containsKey(module))
             module: node,
@@ -393,7 +393,7 @@ final class Environment {
     if (atRoot) {
       // Hide members from modules that have already been imported or
       // forwarded that would otherwise conflict with the @imported members.
-      for (var (module, node) in _importedModules.pairs.toList()) {
+      for (var (module, node) in _importedModules.entryPairs.toList()) {
         var shadowed = ShadowedModuleView.ifNecessary(
           module,
           variables: forwardedVariableNames,
@@ -406,7 +406,7 @@ final class Environment {
         }
       }
 
-      for (var (module, node) in forwardedModules.pairs.toList()) {
+      for (var (module, node) in forwardedModules.entryPairs.toList()) {
         var shadowed = ShadowedModuleView.ifNecessary(
           module,
           variables: forwardedVariableNames,
@@ -851,7 +851,7 @@ final class Environment {
           ? _importedModules.keys
           : _nestedForwardedModules?[i - 1];
       for (var module in modules ?? const <Module<Callable>>[]) {
-        for (var (name, value) in module.variables.pairs) {
+        for (var (name, value) in module.variables.entryPairs) {
           configuration[name] = ConfiguredValue.implicit(
             value,
             module.variableNodes[name]!,
@@ -860,7 +860,7 @@ final class Environment {
       }
       var values = _variables[i];
       var nodes = _variableNodes[i];
-      for (var (name, value) in values.pairs) {
+      for (var (name, value) in values.entryPairs) {
         configuration[name] = ConfiguredValue.implicit(value, nodes[name]!);
       }
     }
@@ -954,7 +954,7 @@ final class Environment {
           'This $type is available from multiple global modules.',
           '$type use',
           {
-            for (var (module, node) in _globalModules.pairs)
+            for (var (module, node) in _globalModules.entryPairs)
               if (callback(module) != null) node.span: 'includes $type',
           },
         );
@@ -1007,7 +1007,7 @@ final class _EnvironmentModule._(
       environment,
       css,
       Map.unmodifiableOf({
-        for (var (module, comments) in preModuleComments.pairs)
+        for (var (module, comments) in preModuleComments.entryPairs)
           module: List.unmodifiableOf(comments),
       }),
       extensionStore,
@@ -1122,7 +1122,7 @@ final class _EnvironmentModule._(
       (variables.length < _modulesByVariable.length
               ? {for (var variable in variables) ?_modulesByVariable[variable]}
               : {
-                  for (var (variable, module) in _modulesByVariable.pairs)
+                  for (var (variable, module) in _modulesByVariable.entryPairs)
                     if (variables.contains(variable)) module,
                 })
           .any((module) => module.couldHaveBeenConfigured(variables));

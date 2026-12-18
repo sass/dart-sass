@@ -38,7 +38,7 @@ List<Object?> jsToDartList(Object? list) =>
 /// Converts a Dart map into an equivalent [ImmutableMap].
 ImmutableMap dartMapToImmutableMap(Map<Object, Object?> dartMap) {
   var immutableMap = ImmutableMap().asMutable();
-  for (var (key, value) in dartMap.pairs) {
+  for (var (key, value) in dartMap.entryPairs) {
     immutableMap = immutableMap.set(key, value);
   }
   return immutableMap.asImmutable();

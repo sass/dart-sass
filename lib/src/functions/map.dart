@@ -227,7 +227,7 @@ SassMap _deepMergeImpl(SassMap map1, SassMap map2) {
   if (map2.contents.isEmpty) return map1;
 
   var result = Map.of(map1.contents);
-  for (var (key, value) in map2.contents.pairs) {
+  for (var (key, value) in map2.contents.entryPairs) {
     if ((result[key]?.tryMap(), value.tryMap()) case (
       var resultMap?,
       var valueMap?,

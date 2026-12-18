@@ -247,7 +247,7 @@ external JSClass get _jsObjectClass;
 /// Converts a JavaScript record into a map from property names to their values.
 Object mapToObject(Map<String, Object?> map) {
   var result = callConstructor<Object>(_jsObjectClass, const []);
-  for (var (key, value) in map.pairs) {
+  for (var (key, value) in map.entryPairs) {
     setProperty(result, key, value);
   }
   return result;

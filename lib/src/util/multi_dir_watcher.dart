@@ -41,7 +41,7 @@ final class MultiDirWatcher({
   Future<void> watch(String directory) {
     var isParentOfExistingDir = false;
     // dart-lang/path#100
-    for (var (existingDir!, existingWatcher) in _watchers.pairs.toList()) {
+    for (var (existingDir!, existingWatcher) in _watchers.entryPairs.toList()) {
       if (!isParentOfExistingDir &&
           (p.equals(existingDir, directory) ||
               p.isWithin(existingDir, directory))) {

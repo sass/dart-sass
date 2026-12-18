@@ -152,7 +152,7 @@ mixin ReplaceExpressionVisitor
   ArgumentList visitArgumentList(ArgumentList invocation) => ArgumentList(
     invocation.positional.map((expression) => expression.accept(this)),
     {
-      for (var (name, value) in invocation.named.pairs)
+      for (var (name, value) in invocation.named.entryPairs)
         name: value.accept(this),
     },
     invocation.namedSpans,

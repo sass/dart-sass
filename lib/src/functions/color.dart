@@ -765,7 +765,7 @@ SassColor _updateComponents(
   var oldChannels = color.channels;
   var channelArgs = List<Value?>.filled(oldChannels.length, null);
   var channelInfo = color.space.channels;
-  for (var (name, value) in keywords.pairs) {
+  for (var (name, value) in keywords.entryPairs) {
     var channelIndex = channelInfo.indexWhere((info) => name == info.name);
     if (channelIndex == -1) {
       throw SassScriptException(
