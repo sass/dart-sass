@@ -1,3 +1,12 @@
+## 2.2.0
+
+* Allow unitless saturation and lightness channels for HSL colors everywhere
+  except for the three-argument `hsl($hue, $lightness, $saturation)` function.
+  This matches the behavior of CSS.
+
+* Allow unitless whiteness and blackness channels for HWB colors everywhere.
+  This matches the behavior of CSS.
+
 ## 2.1.0
 
 * Add support for the plain-CSS `random()` function.
