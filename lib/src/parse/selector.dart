@@ -46,11 +46,11 @@ final class SelectorParser(
 
   /// Whether to parse the selector as plain CSS.
   final bool _plainCss = false,
+
+  // Currently unused, but retained in case we need to emit deprecation warnings
+  // during parsing in the future.
   Logger? logger,
 }) extends Parser {
-  /// The logger used to report deprecation warnings.
-  final Logger _logger = logger ?? .defaultLogger;
-
   /// Creates a parser that parses CSS selectors.
   ///
   /// If [_allowParent] is `false`, this will throw a [SassFormatException] if
@@ -207,15 +207,13 @@ final class SelectorParser(
           if (lastCompound != null &&
               combinator == null &&
               !consumedWhitespace) {
-            _logger.warnForDeprecation(
-              .adjacentCompounds,
-              'Adjacent compound selectors must be separated by whitespace. '
-              'This will be an error in Dart Sass 2.0.0. Suggestion:\n'
+            error(
+              'Adjacent compound selectors must be separated by whitespace.\n'
               '\n'
               '$lastCompound $nextCompound\n'
               '\n'
               'More info: https://sass-lang.com/d/adjacent-compounds',
-              span: lastCompound.span.expand(nextCompound.span),
+              lastCompound.span.expand(nextCompound.span),
             );
           }
 
