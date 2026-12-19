@@ -27,14 +27,8 @@ final class const HslColorSpace() extends ColorSpace {
   this
     : super('hsl', const [
         hueChannel,
-        LinearChannel(
-          'saturation',
-          0,
-          100,
-          requiresPercent: true,
-          lowerClamped: true,
-        ),
-        LinearChannel('lightness', 0, 100, requiresPercent: true),
+        LinearChannel('saturation', 0, 100, lowerClamped: true),
+        LinearChannel('lightness', 0, 100),
       ]);
 
   @override

@@ -1100,11 +1100,25 @@ Value _hsl(String name, List<Value> arguments) {
     return _functionString(name, arguments);
   }
 
+  var saturation = arguments[1].assertNumber("saturation");
+  var lightness = arguments[2].assertNumber("lightness");
+  if (!saturation.hasUnit('%')) {
+    throw SassScriptException(
+      'Expected $saturation to have unit %.',
+      'saturation',
+    );
+  } else if (!lightness.hasUnit('%')) {
+    throw SassScriptException(
+      'Expected $lightness to have unit %.',
+      'lightness',
+    );
+  }
+
   return _colorFromChannels(
     .hsl,
     arguments[0].assertNumber("hue"),
-    arguments[1].assertNumber("saturation"),
-    arguments[2].assertNumber("lightness"),
+    saturation,
+    lightness,
     alpha.andThen(
           (alpha) => clampLikeCss(
             _percentageOrUnitless(alpha.assertNumber("alpha"), 1, "alpha"),
@@ -1120,7 +1134,7 @@ Value _hsl(String name, List<Value> arguments) {
 double _angleValue(Value angleValue, String name) =>
     angleValue.assertNumber(name).coerceValueToUnit('deg');
 
-/// Prints a deprecation warning if [number] doesn't have unit `%`.
+/// Prints an error if [number] doesn't have unit `%`.
 void _checkPercent(SassNumber number, String name) {
   if (!number.hasUnit('%')) {
     throw SassScriptException('Expected $number to have unit %.', name);
@@ -1130,7 +1144,7 @@ void _checkPercent(SassNumber number, String name) {
 /// Asserts that [number] is a percentage or has no units, and normalizes the
 /// value.
 ///
-/// If [number] has no units, it's returned as-id. If it's a percentage, it's
+/// If [number] has no units, it's returned as-is. If it's a percentage, it's
 /// scaled so that `0%` is `0` and `100%` is [max]. Otherwise, this throws a
 /// [SassScriptException].
 ///
@@ -1402,28 +1416,20 @@ SassColor _colorFromChannels(
 }) {
   switch (space) {
     case .hsl:
-      if (channel1 != null) _checkPercent(channel1, 'saturation');
-      if (channel2 != null) _checkPercent(channel2, 'lightness');
       return SassColor.hsl(
         channel0.andThen((channel0) => _angleValue(channel0, 'hue')),
-        _channelFromValue(
-          space.channels[1],
-          _forcePercent(channel1),
-          clamp: clamp,
-        ),
-        _channelFromValue(
-          space.channels[2],
-          _forcePercent(channel2),
-          clamp: clamp,
-        ),
+        _channelFromValue(space.channels[1], channel1, clamp: clamp),
+        _channelFromValue(space.channels[2], channel2, clamp: clamp),
         alpha,
       );
 
     case .hwb:
-      channel1?.assertUnit('%', 'whiteness');
-      channel2?.assertUnit('%', 'blackness');
-      var whiteness = channel1?.value.toDouble();
-      var blackness = channel2?.value.toDouble();
+      var whiteness = channel1.andThen(
+        (value) => _percentageOrUnitless(value, 100, 'whiteness'),
+      );
+      var blackness = channel2.andThen(
+        (value) => _percentageOrUnitless(value, 100, 'blackness'),
+      );
 
       if (whiteness != null &&
           blackness != null &&
@@ -1460,13 +1466,6 @@ SassColor _colorFromChannels(
   }
 }
 
-/// Returns [number] with unit `'%'` regardless of its original unit.
-SassNumber? _forcePercent(SassNumber? number) => switch (number) {
-  null => null,
-  SassNumber(numeratorUnits: ['%'], denominatorUnits: []) => number,
-  _ => SassNumber(number.value, '%'),
-};
-
 /// Converts a channel value from a [SassNumber] into a [double] according to
 /// [channel].
 ///
@@ -1478,11 +1477,6 @@ double? _channelFromValue(
   bool clamp = true,
 }) => value.andThen(
   (value) => switch (channel) {
-    LinearChannel(requiresPercent: true) when !value.hasUnit('%') =>
-      throw SassScriptException(
-        'Expected $value to have unit "%".',
-        channel.name,
-      ),
     LinearChannel(lowerClamped: false, upperClamped: false) =>
       _percentageOrUnitless(value, channel.max, channel.name),
     LinearChannel() when !clamp => _percentageOrUnitless(

@@ -27,8 +27,8 @@ final class const HwbColorSpace() extends ColorSpace {
   this
     : super('hwb', const [
         hueChannel,
-        LinearChannel('whiteness', 0, 100, requiresPercent: true),
-        LinearChannel('blackness', 0, 100, requiresPercent: true),
+        LinearChannel('whiteness', 0, 100),
+        LinearChannel('blackness', 0, 100),
       ]);
 
   @override

@@ -21,11 +21,8 @@ final class const ColorChannel(
   ///
   /// Some channels are typically written without units, while others have a
   /// specific unit that is conventionally applied to their values. Although any
-  /// compatible unit or unitless value will work for input¹, this unit is used
+  /// compatible unit or unitless value will work for input, this unit is used
   /// when the value is serialized or returned from a Sass function.
-  ///
-  /// 1: Unless [LinearChannel.requiresPercent] is set, in which case unitless
-  /// values are not allowed.
   final String? associatedUnit,
 }) {
   /// The alpha channel that's shared across all colors.
@@ -70,10 +67,6 @@ final class const LinearChannel(
   /// when specifying channels by percentage, as well as a boundary for what's
   /// considered in-gamut if the color space has a bounded gamut.
   final double max, {
-
-  /// Whether this channel requires values to be specified with unit `%` and
-  /// forbids unitless values.
-  final bool requiresPercent = false,
 
   /// Whether the lower bound of this channel is clamped when the color is
   /// created using the global function syntax.
