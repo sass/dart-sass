@@ -19,7 +19,7 @@ enum Deprecation {
   // DO NOT EDIT. This section was generated from the language repo.
   // See tool/grind/generate_deprecations.dart for details.
   //
-  // Checksum: 5eb226a1610ad60016d6eaa1956763df49a199e3
+  // Checksum: ed0d6c93af4148e4c0284678f322d1174911bd13
 
   /// Deprecation for passing a string directly to meta.call().
   callString(
@@ -252,6 +252,7 @@ enum Deprecation {
   adjacentCompounds(
     'adjacent-compounds',
     deprecatedIn: '1.100.0',
+    obsoleteIn: '2.3.0',
     description: 'Adjacent compound selectors like `[class]a`.',
   ),
 

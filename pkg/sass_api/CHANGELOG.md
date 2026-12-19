@@ -1,3 +1,7 @@
+## 20.1.0
+
+* No user-visible changes.
+
 ## 20.0.0
 
 * Remove `LinearChannel.requiresPercent`.
