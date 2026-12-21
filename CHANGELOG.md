@@ -2,8 +2,8 @@
 
 * **Breaking change:** Writing two compound selectors adjacent to one another
   without any whitespace between them, such as `[class]a`, is now an error. This
-  was documented as becoming an error in Dart Sas 2.0.0, but due to an oversight
-  it remained a warning until now.
+  was documented as becoming an error in Dart Sass 2.0.0, but due to an
+  oversight it remained a warning until now.
 
 ## 2.2.0
 
